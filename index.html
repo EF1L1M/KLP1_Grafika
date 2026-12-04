@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Galeri Unhas 3D &amp; Live CCTV — WebGL 2</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- Kanvas utama WebGL 2 -->
+  <canvas id="glCanvas" aria-label="Galeri Seni Virtual 3D Interaktif"></canvas>
+
+  <!-- HUD Minimalis (PIC: Ayi - S5) -->
+  <aside id="hud" class="hud">
+    <div class="hud-header">
+      <h1>Galeri Unhas 3D</h1>
+      <span class="badge" id="hudFps">FPS: --</span>
+    </div>
+
+    <div class="hud-status">
+      <div><strong>Posisi:</strong> <span id="hudPos">(0.0, 1.7, 5.0)</span></div>
+      <div><strong>FOV:</strong> <span id="hudFov">55°</span></div>
+      <div><strong>CCTV Mode:</strong> <span id="hudCctvMode">1 - Normal</span></div>
+      <div><strong>CCTV Cam:</strong> <span id="hudCctvCam">Sudut 1 (Barat Laut)</span></div>
+      <div><strong>Patung:</strong> <span id="hudSculpture">Normal</span></div>
+    </div>
+
+    <hr />
+
+    <div class="hud-controls">
+      <div><kbd>W A S D</kbd> / <kbd>↑ ↓ ← →</kbd> Berjalan</div>
+      <div><kbd>Drag Mouse</kbd> / <kbd>Q E</kbd> Menoleh</div>
+      <div><kbd>Scroll</kbd> Zoom FOV</div>
+      <div><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> Filter CCTV</div>
+      <div><kbd>C</kbd> Ganti Kamera CCTV</div>
+      <div><kbd>Spasi</kbd> Kecepatan Patung</div>
+      <div><kbd>R</kbd> Reset &nbsp;|&nbsp; <kbd>H</kbd> Toggle HUD</div>
+    </div>
+  </aside>
+
+  <!-- Banner pesan error jika WebGL 2 tidak tersedia -->
+  <div id="errorBanner" class="error-banner hidden" role="alert"></div>
+
+  <!-- Entry point ES6 Module -->
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
