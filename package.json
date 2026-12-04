@@ -1,0 +1,13 @@
+{
+  "name": "galeri-unhas-3d-live-cctv",
+  "version": "1.0.0",
+  "description": "Galeri Seni Virtual Interaktif 3D WebGL 2 Murni + Live CCTV FBO + Multiplayer Antar Perangkat",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

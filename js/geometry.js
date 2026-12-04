@@ -142,7 +142,3 @@ export function createQuadGeometry(gl, attribs) {
 
   return { vao, buffer, vertexCount: 6 };
 }
-
-// TODO [AYI - S2]:
-// - Cek orientasi UV semua sisi kubus setelah tekstur Lafuan terpasang (pastikan tidak terbalik kiri-kanan).
-// - Jika perlu, tambahkan helper geometri prosedural tambahan (misal bingkai bevel atau lampu plafon).

@@ -3,8 +3,11 @@
  * js/fbo.js — Framebuffer Object (FBO) untuk Render-to-Texture Live CCTV
  * ============================================================================
  * PIC         : Zaky (Peran B — Syarat Wajib S4)
- * Kontrak API : (PRD Bagian 5.3 — JANGAN ubah nama properti return)
+ * Kontrak API : (PRD Bagian 5.3)
  *   - createCctvFBO(gl, width, height) -> { fbo, colorTexture, depthBuffer, width, height }
+ *   - bindCctvFBO(gl, cctvFbo)
+ *   - bindDefaultFramebuffer(gl, canvas)
+ *   - disposeCctvFBO(gl, cctvFbo)
  * ============================================================================
  */
 
@@ -12,22 +15,11 @@
  * Membuat Framebuffer off-screen beserta Color Texture Attachment (RGBA)
  * dan Depth Renderbuffer Attachment (DEPTH_COMPONENT16).
  *
- * Default resolusi 640x400 (rasio 16:10 mendekati skala layar monitor 2.6 x 1.6)
- * agar tangkapan CCTV tidak terlihat gepeng (PRD Bagian 4 S4).
- *
- * @param {WebGL2RenderingContext} gl
- * @param {number} [width=640]
- * @param {number} [height=400]
- * @returns {{
- *   fbo: WebGLFramebuffer,
- *   colorTexture: WebGLTexture,
- *   depthBuffer: WebGLRenderbuffer,
- *   width: number,
- *   height: number
- * }}
+ * Resolusi default 640x400 (rasio 16:10 mendekati skala layar monitor 2.6 x 1.6)
+ * agar tangkapan CCTV tetap proporsional dan tajam (PRD Bagian 4 S4).
  */
 export function createCctvFBO(gl, width = 640, height = 400) {
-  // 1. Buat tekstur warna kosong sebagai target render Pass 1
+  // 1. Color Attachment: tekstur RGBA kosong sebagai target tulis Pass 1
   const colorTexture = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, colorTexture);
   gl.texImage2D(
@@ -47,7 +39,7 @@ export function createCctvFBO(gl, width = 640, height = 400) {
   gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   gl.bindTexture(gl.TEXTURE_2D, null);
 
-  // 2. Buat Depth Renderbuffer agar DEPTH_TEST tetap akurat saat merender CCTV
+  // 2. Depth Attachment: Renderbuffer 16-bit agar DEPTH_TEST akurat pada Pass 1
   const depthBuffer = gl.createRenderbuffer();
   gl.bindRenderbuffer(gl.RENDERBUFFER, depthBuffer);
   gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, width, height);
@@ -70,19 +62,21 @@ export function createCctvFBO(gl, width = 640, height = 400) {
     depthBuffer
   );
 
-  // 4. Validasi kelengkapan FBO (PRD Bagian 4 S4)
+  // 4. Validasi kelengkapan FBO sebelum digunakan
   const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
 
   if (status !== gl.FRAMEBUFFER_COMPLETE) {
-    throw new Error(`[S4 FBO Error] Framebuffer tidak lengkap (status: 0x${status.toString(16)})`);
+    throw new Error(
+      `[S4 FBO Error] Framebuffer tidak lengkap (status: 0x${status.toString(16)})`
+    );
   }
 
   return { fbo, colorTexture, depthBuffer, width, height };
 }
 
 /**
- * Mengaktifkan FBO sebagai target render (Pass 1) dan menyesuaikan viewport.
+ * Mengaktifkan FBO sebagai target render (Pass 1) dan menyetel viewport FBO.
  */
 export function bindCctvFBO(gl, cctvFbo) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, cctvFbo.fbo);
@@ -90,16 +84,19 @@ export function bindCctvFBO(gl, cctvFbo) {
 }
 
 /**
- * Mengembalikan target render ke kanvas utama (Pass 2) dan menyesuaikan viewport.
+ * Mengembalikan target render ke kanvas utama (Pass 2) dan menyetel viewport kanvas.
  */
 export function bindDefaultFramebuffer(gl, canvas) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.viewport(0, 0, canvas.width, canvas.height);
 }
 
-// TODO [ZAKY - S4]:
-// 1. Uji di Chrome DevTools: pastikan tidak ada warning "GL_INVALID_OPERATION: Feedback loop"
-//    saat Pass 1 berjalan (layar monitor CCTV tidak boleh dirender pada Pass 1).
-// 2. Dokumentasikan alur Pass 1 -> Pass 2 beserta ukuran viewport & attachment FBO untuk
-//    Tabel Render Pass di laporan Pertemuan 16.
-// 3. (Opsional) Tambahkan fungsi disposeCctvFBO(gl, cctvFbo) untuk pembersihan memori GPU.
+/**
+ * Melepaskan seluruh resource GPU milik FBO saat halaman ditutup.
+ */
+export function disposeCctvFBO(gl, cctvFbo) {
+  if (!cctvFbo) return;
+  if (cctvFbo.fbo) gl.deleteFramebuffer(cctvFbo.fbo);
+  if (cctvFbo.colorTexture) gl.deleteTexture(cctvFbo.colorTexture);
+  if (cctvFbo.depthBuffer) gl.deleteRenderbuffer(cctvFbo.depthBuffer);
+}

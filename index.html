@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Galeri Unhas 3D &amp; Live CCTV — WebGL 2</title>
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -20,23 +20,106 @@
     <div class="hud-status">
       <div><strong>Posisi:</strong> <span id="hudPos">(0.0, 1.7, 5.0)</span></div>
       <div><strong>FOV:</strong> <span id="hudFov">55°</span></div>
-      <div><strong>CCTV Mode:</strong> <span id="hudCctvMode">1 - Normal</span></div>
+      <div><strong>CCTV Mode:</strong> <span id="hudCctvMode" data-mode="0">1 - Normal</span></div>
       <div><strong>CCTV Cam:</strong> <span id="hudCctvCam">Sudut 1 (Barat Laut)</span></div>
+      <div><strong>CCTV Pan:</strong> <span id="hudCctvPan">Auto-Pan Aktif</span></div>
       <div><strong>Patung:</strong> <span id="hudSculpture">Normal</span></div>
+      <div><strong>Ruangan:</strong> <span id="hudRoom">Multi-Tab • 1 Online</span></div>
     </div>
 
-    <hr />
+    <hr class="desktop-only" />
 
-    <div class="hud-controls">
-      <div><kbd>W A S D</kbd> / <kbd>↑ ↓ ← →</kbd> Berjalan</div>
-      <div><kbd>Drag Mouse</kbd> / <kbd>Q E</kbd> Menoleh</div>
-      <div><kbd>Scroll</kbd> Zoom FOV</div>
-      <div><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> Filter CCTV</div>
-      <div><kbd>C</kbd> Ganti Kamera CCTV</div>
-      <div><kbd>Spasi</kbd> Kecepatan Patung</div>
+    <div class="hud-controls desktop-only">
+      <div><kbd>W A S D</kbd> / <kbd>↑ ↓ ← →</kbd> Berjalan (<kbd>Shift</kbd> Cepat)</div>
+      <div><kbd>Gerak Mouse</kbd> Menoleh (<kbd>Klik</kbd> 360° FPS • <kbd>Esc</kbd> Lepas)</div>
+      <div><kbd>Q E</kbd> Putar &nbsp;|&nbsp; <kbd>Scroll</kbd> Smooth Zoom FOV</div>
+      <div><kbd>1</kbd>–<kbd>4</kbd> Filter CCTV &nbsp;|&nbsp; <kbd>C</kbd> Sudut &nbsp;|&nbsp; <kbd>P</kbd> Auto-Pan</div>
+      <div><kbd>Spasi</kbd> Patung &nbsp;|&nbsp; <kbd>N</kbd> Toggle NPC &nbsp;|&nbsp; <kbd>M</kbd> Minimap</div>
       <div><kbd>R</kbd> Reset &nbsp;|&nbsp; <kbd>H</kbd> Toggle HUD</div>
     </div>
   </aside>
+
+  <!-- Layer Tag Nama Mengambang di atas Kepala Pengunjung Lain / NPC -->
+  <div id="nameTagsLayer" class="name-tags-layer" aria-hidden="true"></div>
+
+  <!-- Bilah Pojok Kanan Atas: Status Pointer Lock + Tombol Profil & Undang -->
+  <div class="top-right-bar">
+    <button id="btnProfile" type="button" class="profile-btn" title="Ganti nama, warna jaket, atau undang teman">
+      <span id="profileColorDot" class="profile-dot"></span>
+      <span id="profileBtnName">Profil</span>
+      <span class="profile-tag">Undang</span>
+    </button>
+    <div id="lockHint" class="lock-hint desktop-only">
+      Gerak Mouse: Menoleh &nbsp;•&nbsp; Klik Kanvas: <strong>Mode 360° FPS</strong>
+    </div>
+  </div>
+
+  <!-- Modal Profil, Warna Jaket, Kode Ruang, & Salin Link Undangan -->
+  <div id="profileModal" class="profile-modal hidden" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+    <div class="profile-dialog">
+      <div class="profile-dialog-head">
+        <h2 id="profileModalTitle">Profil &amp; Undang Teman</h2>
+        <button id="btnCloseProfile" type="button" class="icon-close" aria-label="Tutup">&times;</button>
+      </div>
+
+      <label class="field">
+        <span>Nama Tampil di Galeri</span>
+        <input id="inputPlayerName" type="text" maxlength="20" placeholder="Mis. Ayi / Lafuan / Zaky" />
+      </label>
+
+      <div class="field">
+        <span>Warna Jaket Karakter</span>
+        <div id="colorSwatches" class="color-swatches"></div>
+      </div>
+
+      <label class="field">
+        <span>Kode Ruangan (Room)</span>
+        <input id="inputRoomCode" type="text" maxlength="24" placeholder="galeri-utama" />
+      </label>
+
+      <div class="field">
+        <span>Link Undangan (Laptop &amp; HP)</span>
+        <div class="invite-row">
+          <input id="inputInviteUrl" type="text" readonly />
+          <button id="btnCopyInvite" type="button" class="btn-secondary">Salin Link</button>
+        </div>
+        <small id="inviteHint" class="field-hint">
+          Bagikan link ini ke teman agar masuk ke ruangan yang sama.
+        </small>
+      </div>
+
+      <div class="dialog-actions">
+        <button id="btnSaveProfile" type="button" class="btn-primary">Simpan &amp; Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Kontrol Layar Sentuh Khusus HP / Tablet -->
+  <div id="touchControls" class="touch-controls">
+    <div id="touchJoystick" class="touch-joystick" aria-label="Joystick Gerak">
+      <div id="touchKnob" class="touch-knob"></div>
+    </div>
+    <div class="mobile-actions">
+      <button id="btnMobMode" type="button" class="mob-btn">Filter CCTV</button>
+      <button id="btnMobCam" type="button" class="mob-btn">Kamera C</button>
+      <button id="btnMobSculp" type="button" class="mob-btn">Patung</button>
+      <button id="btnMobNpc" type="button" class="mob-btn">NPC</button>
+      <button id="btnMobReset" type="button" class="mob-btn">Reset</button>
+    </div>
+  </div>
+
+  <!-- Minimap Denah 2D Real-Time (Pojok Kanan Bawah, Toggle M) -->
+  <div id="minimapWrap" class="minimap-wrap">
+    <div class="minimap-title">Denah Galeri (M)</div>
+    <canvas id="minimap" width="168" height="196" aria-label="Minimap Denah Galeri"></canvas>
+  </div>
+
+  <!-- Kartu Info Karya Otomatis (muncul saat mendekati & menghadap karya) -->
+  <section id="exhibitCard" class="exhibit-card" aria-live="polite">
+    <div id="exhibitTitle" class="exhibit-title"></div>
+    <div id="exhibitArtist" class="exhibit-artist"></div>
+    <div id="exhibitSubtitle" class="exhibit-subtitle"></div>
+  </section>
 
   <!-- Banner pesan error jika WebGL 2 tidak tersedia -->
   <div id="errorBanner" class="error-banner hidden" role="alert"></div>

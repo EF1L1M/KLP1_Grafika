@@ -1,0 +1,11 @@
+# Blueprint 1-klik deploy gratis di https://render.com (Free Web Service)
+# Hubungkan repositori GitHub KLP1_Grafika -> New Blueprint -> langsung dapat URL HTTPS publik!
+services:
+  - type: web
+    name: galeri-unhas-3d
+    runtime: node
+    plan: free
+    buildCommand: ""
+    startCommand: node server.js
+    healthCheckPath: /api/health
+    autoDeploy: true

@@ -211,8 +211,3 @@ export const mat4 = {
 export function degToRad(deg) {
   return (deg * Math.PI) / 180;
 }
-
-// TODO [AYI - S2]:
-// 1. Pahami & dokumentasikan nomor baris tiap fungsi (perspective, lookAt, multiply, composeModel)
-//    untuk Tabel Pemetaan S2 di laporan Pertemuan 16.
-// 2. Pastikan urutan komposisi P * V * M konsisten di seluruh pemanggilan scene.js & camera.js.

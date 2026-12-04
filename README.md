@@ -15,15 +15,30 @@ Proyek **Galeri Seni Virtual Interaktif 3D** berbasis **WebGL 2 murni** (HTML5, 
 
 ---
 
-## Cara Menjalankan Lokal
+## Cara Menjalankan Lokal & Multiplayer Antar Perangkat
 
-Jangan buka `index.html` langsung lewat `file://` (ES6 Modules & tekstur lokal diblokir CORS). Jalankan server lokal di root folder proyek:
+Jangan buka `index.html` langsung lewat `file://` (ES6 Modules & tekstur lokal diblokir CORS).
 
+### Mode A — Multiplayer Lintas Jaringan / Internet (Laptop & HP dari Mana Saja)
+- **Cara Instan dari Laptop (Link HTTPS Publik):**
+  ```powershell
+  .\start-public.ps1
+  ```
+  Script otomatis menyalakan `node server.js` + membuka tunnel HTTPS publik (memakai `cloudflared` atau `ssh` bawaan Windows). Bagikan link `https://...` yang tampil ke teman lewat WhatsApp — langsung bisa gabung dari Laptop maupun HP (dengan joystick sentuh otomatis)!
+- **Cara Permanen Gratis (Deploy di Render.com):**
+  Repo sudah dilengkapi [`package.json`](package.json) & [`render.yaml`](render.yaml). Hubungkan repo GitHub ini ke **Render.com → New Blueprint** untuk mendapatkan link publik permanen gratis (`https://galeri-unhas-3d.onrender.com`).
+
+### Mode B — Multiplayer LAN (1 Wi-Fi / Hotspot, 0 `npm install`)
+```bash
+node server.js
+```
+Buka `http://localhost:8000` di laptop host, lalu bagikan alamat LAN yang tampil (mis. `http://192.168.x.x:8000`) ke perangkat lain di Wi-Fi yang sama. Klik tombol **Profil / Undang** di pojok kanan atas untuk ganti nama, warna jaket, kode ruangan (`room`), dan salin link undangan.
+
+### Mode C — Offline / Multi-Tab Lokal (`python -m http.server`)
 ```bash
 python -m http.server 8000
 ```
-
-Lalu buka **Google Chrome** ke: `http://localhost:8000`
+Buka **Google Chrome** ke `http://localhost:8000` (buka 2–3 tab sekaligus untuk mencoba multiplayer antar-tab otomatis via `BroadcastChannel`, 100% offline tanpa server tambahan).
 
 *(Alternatif: VS Code Live Server → klik kanan `index.html` → **Open with Live Server**).*
 
@@ -60,11 +75,14 @@ KLP1_Grafika/
 
 | Input | Fungsi |
 | :--- | :--- |
-| `W` `A` `S` `D` / Tombol Panah | Berjalan & *strafe* di dalam ruang galeri |
-| Klik-Tahan + Geser Mouse / `Q` `E` | Menoleh (*yaw* 360° & *pitch* ±60°) |
-| Scroll Mouse | Zoom FOV kamera (35°–65°) |
-| `1` / `2` / `3` | Filter CCTV: Normal / Night Vision / Retro Grayscale |
+| `W` `A` `S` `D` / Tombol Panah (`Shift` cepat) | Berjalan & *strafe* di dalam ruang galeri |
+| Gerak Kursor Mouse (Klik kanvas = 360° FPS, `Esc` lepas) / `Q` `E` | Menoleh (*yaw* 360° & *pitch* ±60°) |
+| Scroll Mouse | Smooth zoom FOV kamera (35°–65°) |
+| `1` / `2` / `3` / `4` | Filter CCTV: Normal / Night Vision / Retro Grayscale / Thermal Vision |
 | `C` | Ganti sudut kamera CCTV (Barat Laut ↔ Tenggara) |
-| `Spasi` | Ganti mode rotasi patung kinetik (Normal / Cepat / Berhenti) |
-| `R` | Reset kamera & patung ke kondisi awal |
+| `P` | Toggle Auto-Pan kamera CCTV (Menyapu ↔ Statis) |
+| `Spasi` | Ganti mode rotasi patung kinetik orbital (Normal / Cepat / Berhenti) |
+| `N` | Sembunyikan / tampilkan Pengunjung NPC otomatis |
+| `M` | Sembunyikan / tampilkan Minimap Denah 2D |
+| `R` | Reset kamera, patung, & CCTV ke kondisi awal |
 | `H` | Sembunyikan / tampilkan HUD |
