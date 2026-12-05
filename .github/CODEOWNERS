@@ -1,0 +1,29 @@
+# Pemilik kode per folder/file. Owner & reviewer otomatis diminta review saat PR menyentuh path-nya.
+# Aturan yang paling bawah menang jika ada beberapa yang cocok.
+# Pasangan reviewer mengikuti docs/jobdesk.md.
+
+# Default: koordinator repo (Peran C)
+*                         @EF1L1M
+
+# A: Shader & Tekstur — S1 & S3 (reviewer: B / Zaky)
+/js/shaders.js            @LafuanNaufal @zaky37
+/js/textures.js           @LafuanNaufal @zaky37
+/assets/                  @LafuanNaufal @zaky37
+
+# B: Framebuffer & Render Pipeline — S4 (reviewer: C / Ayi)
+/js/fbo.js                @zaky37 @EF1L1M
+/js/renderer.js           @zaky37 @EF1L1M
+/js/main.js               @zaky37 @EF1L1M
+/README.txt               @zaky37 @EF1L1M
+
+# C: MVP, Kamera, Geometri, Interaksi, & UI — S2 & S5 (reviewer: A / Lafuan)
+/js/mat4.js               @EF1L1M @LafuanNaufal
+/js/geometry.js           @EF1L1M @LafuanNaufal
+/js/camera.js             @EF1L1M @LafuanNaufal
+/js/aquarium.js           @EF1L1M @LafuanNaufal
+/index.html               @EF1L1M @LafuanNaufal
+/style.css                @EF1L1M @LafuanNaufal
+
+# Dokumen & template bersama
+/docs/                    @EF1L1M @LafuanNaufal @zaky37
+/.github/                 @EF1L1M @LafuanNaufal @zaky37
