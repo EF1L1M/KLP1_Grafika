@@ -3,7 +3,7 @@
  * js/aquarium.js — State Akuarium & Simulasi Ikan, Pelet, Gelembung, Rumput Laut
  * ============================================================================
  * PIC         : Ayi / @EF1L1M (Peran C — Syarat Wajib S5)
- * Kontrak API : (PRD Bagian 5.3 — JANGAN ubah nama fungsi & properti state)
+ * Kontrak API : (PRD Bagian 5.3)
  *   - createInitialState()
  *   - spawnPellet(state, x, z)
  *   - spawnFeedingFrenzy(state)
@@ -15,45 +15,74 @@ import { degToRad } from "./mat4.js";
 
 /** Volume aman gerak ikan & jatuh pelet di dalam tangki 10x6x6 (PRD §3.2). */
 export const TANK_BOUNDS = {
-  minX: -4.2,
-  maxX: 4.2,
-  minY: -1.8,
-  maxY: 2.1,
-  minZ: -2.2,
-  maxZ: 2.2,
+  minX: -4.25,
+  maxX: 4.25,
+  minY: -2.32, // Cukup rendah agar ikan bisa menyambar pelet di dasar pasir (y = -2.65)
+  maxY: 2.15,
+  minZ: -2.25,
+  maxZ: 2.25,
   sandSurfaceY: -2.65,
   pelletSpawnY: 2.5,
-  waterSurfaceY: 2.7,
+  waterSurfaceY: 2.72,
   maxPellets: 15,
 };
 
-/** Daftar tumpukan batu karang & batu aerator (dipakai renderer.js & avoidance). */
+/**
+ * Tata letak dasar akuarium (single source of truth untuk renderer.js & avoidance):
+ * Seluruh posisi dipisahkan bersih tanpa tumpang tindih satu sama lain.
+ */
 export const CORAL_ROCKS = [
-  { pos: [-3.5, -2.55, -1.5], scale: [0.9, 0.35, 0.8], tint: [0.62, 0.65, 0.7] }, // Batu aerator
-  { pos: [1.8, -2.32, -0.9], scale: [1.6, 0.8, 1.3], tint: [0.85, 0.78, 0.72] },
-  { pos: [2.4, -1.78, -1.1], scale: [0.95, 0.65, 0.85], tint: [0.92, 0.7, 0.65] },
-  { pos: [-1.4, -2.4, 0.7], scale: [1.3, 0.65, 1.0], tint: [0.78, 0.75, 0.72] },
-  { pos: [-1.8, -1.96, 0.8], scale: [0.75, 0.48, 0.65], tint: [0.72, 0.84, 0.78] },
-  { pos: [3.4, -2.45, 1.1], scale: [1.1, 0.55, 0.9], tint: [0.82, 0.76, 0.7] },
+  // Kiri-belakang: Batu aerator sumber gelembung
+  { pos: [-3.55, -2.53, -1.55], scale: [0.88, 0.34, 0.78], tint: [0.62, 0.66, 0.72] },
+  // Tengah-belakang: Gugusan batu karang 2 tingkat
+  { pos: [-0.75, -2.35, -1.45], scale: [1.35, 0.70, 1.05], tint: [0.80, 0.76, 0.72] },
+  { pos: [-0.45, -1.86, -1.55], scale: [0.72, 0.44, 0.66], tint: [0.88, 0.72, 0.66] },
+  // Kanan-depan: Gugusan batu karang 2 tingkat
+  { pos: [3.35, -2.38, 1.15], scale: [1.22, 0.64, 0.96], tint: [0.82, 0.75, 0.68] },
+  { pos: [3.60, -1.94, 1.25], scale: [0.64, 0.42, 0.58], tint: [0.74, 0.84, 0.78] },
 ];
 
-/** Daftar 6 rumpun rumput laut (masing-masing 3 segmen hierarkis di renderer.js). */
+/** Dekorasi Peti Harta Karun Mini — berdiri bebas di pasir kiri-depan. */
+export const TREASURE_CHEST = {
+  pos: [-2.15, -2.47, 1.05],
+  rotY: 0.45,
+  boundsHalf: [0.55, 0.38, 0.38],
+};
+
+/** Dekorasi Lengkungan Karang Mini — berdiri bebas di pasir kanan-belakang. */
+export const CORAL_ARCH = {
+  center: [2.05, -2.7, -1.15],
+  leftPillar: { pos: [1.22, -2.18, -1.15], scale: [0.46, 1.04, 0.62] },
+  rightPillar: { pos: [2.88, -2.18, -1.15], scale: [0.46, 1.04, 0.62] },
+  topBeam: { pos: [2.05, -1.55, -1.15], scale: [2.02, 0.34, 0.64] },
+};
+
+/** Semua rintangan dasar (dipakai untuk obstacle avoidance ikan & pendaratan pelet). */
+const FLOOR_OBSTACLES = [
+  ...CORAL_ROCKS.map((r) => ({ pos: r.pos, scale: r.scale })),
+  { pos: TREASURE_CHEST.pos, scale: [1.0, 0.62, 0.65] },
+  CORAL_ARCH.leftPillar,
+  CORAL_ARCH.rightPillar,
+  CORAL_ARCH.topBeam,
+];
+
+/** Daftar 6 rumpun rumput laut di tepian kosong (bebas overlap karang/peti). */
 export const SEAWEED_CLUMPS = [
-  { x: -4.1, z: -1.8, phase: 0.0, heightScale: 1.05 },
-  { x: -3.7, z: 1.4, phase: 1.2, heightScale: 0.9 },
-  { x: -2.5, z: -2.0, phase: 2.1, heightScale: 1.15 },
-  { x: 0.3, z: -2.1, phase: 3.0, heightScale: 0.95 },
-  { x: 3.9, z: -1.6, phase: 4.1, heightScale: 1.1 },
-  { x: 4.0, z: 1.5, phase: 5.0, heightScale: 0.85 },
+  { x: -4.25, z: -1.95, phase: 0.0, heightScale: 1.05 },
+  { x: -4.15, z: 1.45, phase: 1.2, heightScale: 0.92 },
+  { x: -2.35, z: -2.15, phase: 2.1, heightScale: 1.12 },
+  { x: 0.45, z: -2.25, phase: 3.0, heightScale: 0.95 },
+  { x: 4.15, z: -1.85, phase: 4.1, heightScale: 1.1 },
+  { x: 4.25, z: 0.15, phase: 5.0, heightScale: 0.88 },
 ];
 
 const FISH_PRESETS = [
-  { name: "Clownfish", tint: [1.0, 0.48, 0.14], speed: 2.0, scale: 1.0 },
-  { name: "Yellow Tang", tint: [0.98, 0.84, 0.18], speed: 1.85, scale: 0.95 },
-  { name: "Blue Regal", tint: [0.22, 0.58, 0.98], speed: 2.2, scale: 1.08 },
-  { name: "Coral Red", tint: [0.95, 0.28, 0.36], speed: 1.75, scale: 0.88 },
-  { name: "Violet Dotty", tint: [0.72, 0.42, 0.95], speed: 2.1, scale: 0.92 },
-  { name: "Teal Chromis", tint: [0.2, 0.86, 0.78], speed: 1.95, scale: 0.85 },
+  { name: "Clownfish", tint: [1.0, 0.48, 0.14], speed: 2.05, scale: 1.02 },
+  { name: "Yellow Tang", tint: [0.98, 0.84, 0.18], speed: 1.88, scale: 0.96 },
+  { name: "Blue Regal", tint: [0.22, 0.58, 0.98], speed: 2.22, scale: 1.08 },
+  { name: "Coral Red", tint: [0.95, 0.28, 0.36], speed: 1.78, scale: 0.9 },
+  { name: "Violet Dotty", tint: [0.72, 0.42, 0.95], speed: 2.12, scale: 0.94 },
+  { name: "Teal Chromis", tint: [0.2, 0.86, 0.78], speed: 1.96, scale: 0.88 },
 ];
 
 function randRange(min, max) {
@@ -64,55 +93,85 @@ function clamp(val, min, max) {
   return Math.max(min, Math.min(max, val));
 }
 
-/** Interpolasi sudut terpendek agar ikan tidak berputar 350° melewati ±π. */
 function lerpAngle(a, b, t) {
   let diff = ((b - a + Math.PI) % (Math.PI * 2)) - Math.PI;
   if (diff < -Math.PI) diff += Math.PI * 2;
   return a + diff * t;
 }
 
+/** Menghitung permukaan tertinggi (pasir atau puncak karang/peti) di (x, z). */
+function getFloorHeightAt(x, z) {
+  let floorY = TANK_BOUNDS.sandSurfaceY;
+  for (const obs of FLOOR_OBSTACLES) {
+    const hx = obs.scale[0] * 0.5 + 0.06;
+    const hz = obs.scale[2] * 0.5 + 0.06;
+    if (Math.abs(x - obs.pos[0]) <= hx && Math.abs(z - obs.pos[2]) <= hz) {
+      const topY = obs.pos[1] + obs.scale[1] * 0.5 + 0.06;
+      if (topY > floorY) floorY = topY;
+    }
+  }
+  return floorY;
+}
+
 function randomFishWaypoint() {
+  const x = randRange(TANK_BOUNDS.minX + 0.45, TANK_BOUNDS.maxX - 0.45);
+  const z = randRange(TANK_BOUNDS.minZ + 0.35, TANK_BOUNDS.maxZ - 0.35);
+  const minSafeY = Math.max(-1.2, getFloorHeightAt(x, z) + 0.55);
   return {
-    x: randRange(TANK_BOUNDS.minX + 0.4, TANK_BOUNDS.maxX - 0.4),
-    y: randRange(TANK_BOUNDS.minY + 0.3, TANK_BOUNDS.maxY - 0.3),
-    z: randRange(TANK_BOUNDS.minZ + 0.3, TANK_BOUNDS.maxZ - 0.3),
+    x,
+    y: randRange(minSafeY, TANK_BOUNDS.maxY - 0.35),
+    z,
   };
 }
 
 function createBubble(initialRandomY = false) {
   return {
-    baseX: -3.5 + randRange(-0.22, 0.22),
-    baseZ: -1.5 + randRange(-0.22, 0.22),
-    x: -3.5,
-    y: initialRandomY ? randRange(-2.3, TANK_BOUNDS.waterSurfaceY) : -2.35,
-    z: -1.5,
-    speed: randRange(0.75, 1.35),
+    baseX: -3.55 + randRange(-0.22, 0.22),
+    baseZ: -1.55 + randRange(-0.22, 0.22),
+    x: -3.55,
+    y: initialRandomY ? randRange(-2.25, TANK_BOUNDS.waterSurfaceY) : -2.28,
+    z: -1.55,
+    speed: randRange(0.75, 1.38),
     size: randRange(0.08, 0.14),
     wobblePhase: randRange(0, Math.PI * 2),
   };
 }
 
-/**
- * Membuat state terpusat aplikasi (kamera orbit, mode FBO, ikan, pelet, gelembung).
- */
+/** Memunculkan 3 partikel gelembung mikro saat pelet masuk air atau dimakan ikan. */
+function spawnSplash(state, x, y, z, count = 3) {
+  for (let i = 0; i < count; i++) {
+    if (state.splashes.length >= 28) state.splashes.shift();
+    state.splashes.push({
+      x: x + randRange(-0.12, 0.12),
+      y: y + randRange(-0.05, 0.08),
+      z: z + randRange(-0.12, 0.12),
+      vx: randRange(-0.45, 0.45),
+      vy: randRange(0.45, 1.05),
+      vz: randRange(-0.45, 0.45),
+      size: randRange(0.055, 0.095),
+      life: randRange(0.45, 0.8),
+      maxLife: 0.8,
+    });
+  }
+}
+
+/** Membuat state terpusat aplikasi (kamera orbit, mode FBO, ikan, pelet, gelembung). */
 export function createInitialState() {
   const fishes = FISH_PRESETS.map((preset, idx) => {
-    const x = randRange(-3.0, 3.0);
-    const y = randRange(-0.8, 1.4);
-    const z = randRange(-1.4, 1.4);
+    const angle = (idx / FISH_PRESETS.length) * Math.PI * 2;
     return {
       id: idx,
       name: preset.name,
       tint: preset.tint,
       baseSpeed: preset.speed,
       scale: preset.scale,
-      x,
-      y,
-      z,
-      yaw: randRange(-Math.PI, Math.PI), // 0 = moncong menghadap +Z (PRD §4 S2)
+      x: Math.cos(angle) * 2.1,
+      y: randRange(-0.4, 1.3),
+      z: Math.sin(angle) * 1.1,
+      yaw: angle + Math.PI * 0.5, // 0 = moncong menghadap +Z
       pitch: 0,
       tailPhase: idx * 1.1,
-      tailFreq: 7.5,
+      tailFreq: 7.2,
       target: randomFishWaypoint(),
     };
   });
@@ -122,6 +181,7 @@ export function createInitialState() {
   return {
     camera: {
       radius: 11.0,
+      targetRadius: 11.0,
       yaw: 0.0,
       pitch: degToRad(12),
       fovDeg: 45.0,
@@ -129,19 +189,23 @@ export function createInitialState() {
     },
     input: {
       keys: new Set(),
-      isDragging: false,
-      dragDistance: 0,
+      isPointerDown: false,
+      isOrbitDragging: false,
+      dragButton: 0,
+      downX: 0,
+      downY: 0,
       lastMouseX: 0,
       lastMouseY: 0,
     },
-    postMode: 0, // 0: Normal, 1: Laut Dalam, 2: Off / Pass-Through (PRD §4 S1)
+    postMode: 0, // 0: Normal, 1: Laut Dalam, 2: Off / Pass-Through
     fishes,
     pellets: [],
     bubbles,
+    splashes: [],
     pelletsEaten: 0,
     elapsedTime: 0,
     showHud: true,
-    lastVP: null, // disimpan oleh main.js untuk ray-plane intersection klik mouse
+    lastVP: null,
   };
 }
 
@@ -150,34 +214,47 @@ export function spawnPellet(state, x, z) {
   if (state.pellets.length >= TANK_BOUNDS.maxPellets) {
     state.pellets.shift();
   }
+  const px = clamp(x, TANK_BOUNDS.minX, TANK_BOUNDS.maxX);
+  const pz = clamp(z, TANK_BOUNDS.minZ, TANK_BOUNDS.maxZ);
   state.pellets.push({
-    x: clamp(x, TANK_BOUNDS.minX, TANK_BOUNDS.maxX),
+    x: px,
     y: TANK_BOUNDS.pelletSpawnY,
-    z: clamp(z, TANK_BOUNDS.minZ, TANK_BOUNDS.maxZ),
-    fallSpeed: 0.85,
+    z: pz,
+    fallSpeed: randRange(0.75, 0.92),
+    driftPhase: randRange(0, Math.PI * 2),
     groundedTime: 0,
   });
+  spawnSplash(state, px, TANK_BOUNDS.pelletSpawnY + 0.12, pz, 3);
 }
 
 /** Menjatuhkan 5 pelet makanan tersebar sekaligus (tombol Spasi — feeding frenzy). */
 export function spawnFeedingFrenzy(state) {
   for (let i = 0; i < 5; i++) {
-    spawnPellet(state, randRange(-2.6, 2.6), randRange(-1.2, 1.2));
+    spawnPellet(state, randRange(-2.8, 2.8), randRange(-1.3, 1.3));
   }
 }
 
 /**
- * Memperbarui simulasi pelet, kawanan ikan, dan gelembung berbasis delta time (dt).
+ * Memperbarui simulasi pelet, kawanan ikan (chase termasuk pelet di dasar pasir,
+ * separation, coral avoidance, kepakan ekor dinamis), gelembung, & percikan mikro.
  */
 export function updateAquarium(state, dt) {
   state.elapsedTime += dt;
 
-  // 1. Perbarui Pelet Makanan (turun hingga dasar pasir, auto-despawn setelah 8 detik)
+  // 1. Perbarui Pelet Makanan (berhenti di dasar pasir ATAU puncak karang/peti, despawn 8 detik)
   for (let i = state.pellets.length - 1; i >= 0; i--) {
     const p = state.pellets[i];
-    if (p.y > TANK_BOUNDS.sandSurfaceY) {
-      p.y = Math.max(TANK_BOUNDS.sandSurfaceY, p.y - p.fallSpeed * dt);
+    const stopY = getFloorHeightAt(p.x, p.z);
+    if (p.y > stopY + 0.005) {
+      p.y = Math.max(stopY, p.y - p.fallSpeed * dt);
+      p.driftPhase += dt * 2.4;
+      p.x = clamp(
+        p.x + Math.sin(p.driftPhase) * 0.1 * dt,
+        TANK_BOUNDS.minX,
+        TANK_BOUNDS.maxX
+      );
     } else {
+      p.y = stopY;
       p.groundedTime += dt;
       if (p.groundedTime >= 8.0) {
         state.pellets.splice(i, 1);
@@ -185,8 +262,10 @@ export function updateAquarium(state, dt) {
     }
   }
 
-  // 2. Perbarui Ikan 3D (kejar pelet terdekat atau berenang menuju waypoint acak)
-  for (const fish of state.fishes) {
+  // 2. Perbarui Kawanan Ikan 3D
+  const fishes = state.fishes;
+  for (let fi = 0; fi < fishes.length; fi++) {
+    const fish = fishes[fi];
     let targetPelletIdx = -1;
     let bestDist = Infinity;
 
@@ -201,42 +280,94 @@ export function updateAquarium(state, dt) {
 
     const isChasing = targetPelletIdx !== -1;
     const goal = isChasing ? state.pellets[targetPelletIdx] : fish.target;
-    const dx = goal.x - fish.x;
-    const dy = goal.y - fish.y;
-    const dz = goal.z - fish.z;
-    const dist = Math.hypot(dx, dy, dz) || 0.001;
 
-    // Arah yang diinginkan (moncong ikan menghadap +Z -> yaw = atan2(vx, vz))
-    const desiredYaw = Math.atan2(dx, dz);
-    const horizDist = Math.hypot(dx, dz) || 0.001;
-    const desiredPitch = clamp(-Math.atan2(dy, horizDist), degToRad(-35), degToRad(35));
+    let steerX = goal.x - fish.x;
+    let steerY = goal.y - fish.y;
+    let steerZ = goal.z - fish.z;
+    const goalDist = Math.hypot(steerX, steerY, steerZ) || 0.001;
+    steerX /= goalDist;
+    steerY /= goalDist;
+    steerZ /= goalDist;
 
-    const turnRate = Math.min(1.0, dt * (isChasing ? 5.5 : 2.8));
+    // Gaya pisah antar-ikan (lebih ringan saat menyambar pelet agar tidak gagal makan)
+    const sepStrength = isChasing && goalDist < 1.2 ? 0.55 : 1.55;
+    for (let fj = 0; fj < fishes.length; fj++) {
+      if (fi === fj) continue;
+      const other = fishes[fj];
+      const sx = fish.x - other.x;
+      const sy = fish.y - other.y;
+      const sz = fish.z - other.z;
+      const sDist = Math.hypot(sx, sy, sz);
+      if (sDist > 0.001 && sDist < 0.85) {
+        const push = (0.85 - sDist) * sepStrength;
+        steerX += (sx / sDist) * push;
+        steerY += (sy / sDist) * push;
+        steerZ += (sz / sDist) * push;
+      }
+    }
+
+    // Obstacle avoidance terhadap karang, peti, & lengkungan
+    // (dilemahkan saat jarak ke pelet < 1.1 supaya pelet di atas karang tetap bisa dimakan)
+    const avoidWeight = isChasing && goalDist < 1.1 ? 0.35 : 1.0;
+    for (const obs of FLOOR_OBSTACLES) {
+      const rx = fish.x - obs.pos[0];
+      const ry = fish.y - obs.pos[1];
+      const rz = fish.z - obs.pos[2];
+      const safeRadius = Math.max(obs.scale[0], obs.scale[1], obs.scale[2]) * 0.62 + 0.28;
+      const rDist = Math.hypot(rx, ry, rz);
+      if (rDist > 0.001 && rDist < safeRadius) {
+        const avoid = (safeRadius - rDist) * 2.4 * avoidWeight;
+        steerX += (rx / rDist) * avoid;
+        steerY += Math.max(0.4, ry / rDist) * avoid;
+        steerZ += (rz / rDist) * avoid;
+      }
+    }
+
+    // Arah moncong ikan di +Z -> yaw = atan2(vx, vz)
+    const desiredYaw = Math.atan2(steerX, steerZ);
+    const horizLen = Math.hypot(steerX, steerZ) || 0.001;
+    const desiredPitch = clamp(
+      -Math.atan2(steerY, horizLen),
+      degToRad(-42),
+      degToRad(42)
+    );
+
+    const turnRate = Math.min(1.0, dt * (isChasing ? 6.5 : 2.9));
     fish.yaw = lerpAngle(fish.yaw, desiredYaw, turnRate);
     fish.pitch += (desiredPitch - fish.pitch) * turnRate;
 
-    const speed = isChasing ? fish.baseSpeed * 1.35 : fish.baseSpeed * 0.72;
+    const speed = isChasing ? fish.baseSpeed * 1.42 : fish.baseSpeed * 0.74;
     const cosPitch = Math.cos(fish.pitch);
     const vx = Math.sin(fish.yaw) * cosPitch;
     const vy = -Math.sin(fish.pitch);
     const vz = Math.cos(fish.yaw) * cosPitch;
 
     fish.x = clamp(fish.x + vx * speed * dt, TANK_BOUNDS.minX, TANK_BOUNDS.maxX);
-    fish.y = clamp(fish.y + vy * speed * dt, TANK_BOUNDS.minY, TANK_BOUNDS.maxY);
     fish.z = clamp(fish.z + vz * speed * dt, TANK_BOUNDS.minZ, TANK_BOUNDS.maxZ);
+    // Jaga perut ikan selalu di atas dasar pasir / puncak karang di bawahnya
+    const localMinY = Math.max(TANK_BOUNDS.minY, getFloorHeightAt(fish.x, fish.z) + 0.24);
+    fish.y = clamp(fish.y + vy * speed * dt, localMinY, TANK_BOUNDS.maxY);
 
-    // TODO [AYI - S5]:
-    // 1. Tambahkan gaya pisah (separation) jika jarak antar dua ikan < 0.75 unit agar tidak bertumpuk.
-    // 2. Tambahkan pencegahan tabrakan sederhana terhadap CORAL_ROCKS agar ikan tidak menembus karang.
-
-    // Frekuensi kepakan ekor (lebih cepat saat mengejar pelet)
-    fish.tailFreq = isChasing ? 12.0 : 7.0;
+    // Frekuensi kepakan ekor dinamis
+    const targetFreq = isChasing ? 14.0 : 7.0;
+    fish.tailFreq += (targetFreq - fish.tailFreq) * Math.min(1.0, dt * 6.0);
     fish.tailPhase += dt * fish.tailFreq;
 
-    if (isChasing && dist < 0.5) {
-      state.pellets.splice(targetPelletIdx, 1);
-      state.pelletsEaten += 1;
-    } else if (!isChasing && dist < 0.6) {
+    // Cek jarak makan dari posisi MONCONG ikan (+0.34 unit di depan pusat badan)
+    if (isChasing) {
+      const p = state.pellets[targetPelletIdx];
+      const mouthX = fish.x + vx * 0.34 * fish.scale;
+      const mouthY = fish.y + vy * 0.34 * fish.scale;
+      const mouthZ = fish.z + vz * 0.34 * fish.scale;
+      const mouthDist = Math.hypot(p.x - mouthX, p.y - mouthY, p.z - mouthZ);
+      const bodyDist = Math.hypot(p.x - fish.x, p.y - fish.y, p.z - fish.z);
+
+      if (mouthDist < 0.56 || bodyDist < 0.62) {
+        spawnSplash(state, p.x, p.y + 0.08, p.z, 3);
+        state.pellets.splice(targetPelletIdx, 1);
+        state.pelletsEaten += 1;
+      }
+    } else if (goalDist < 0.65) {
       fish.target = randomFishWaypoint();
     }
   }
@@ -250,5 +381,20 @@ export function updateAquarium(state, dt) {
     if (b.y > TANK_BOUNDS.waterSurfaceY) {
       Object.assign(b, createBubble(false));
     }
+  }
+
+  // 4. Perbarui Partikel Percikan Mikro
+  for (let i = state.splashes.length - 1; i >= 0; i--) {
+    const sp = state.splashes[i];
+    sp.life -= dt;
+    if (sp.life <= 0) {
+      state.splashes.splice(i, 1);
+      continue;
+    }
+    sp.x += sp.vx * dt;
+    sp.y = Math.min(TANK_BOUNDS.waterSurfaceY, sp.y + sp.vy * dt);
+    sp.z += sp.vz * dt;
+    sp.vx *= 0.94;
+    sp.vz *= 0.94;
   }
 }

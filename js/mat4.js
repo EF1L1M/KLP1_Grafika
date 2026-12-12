@@ -96,9 +96,7 @@ export const mat4 = {
     return out;
   },
 
-  /**
-   * Matriks proyeksi perspektif WebGL (NDC Z di [-1, +1]).
-   */
+  /** Matriks proyeksi perspektif WebGL (NDC Z di [-1, +1]). */
   perspective(fovRad, aspect, near, far) {
     const out = new Float32Array(16);
     const f = 1.0 / Math.tan(fovRad / 2);
@@ -112,9 +110,7 @@ export const mat4 = {
     return out;
   },
 
-  /**
-   * Matriks View dari posisi kamera (eye) menatap titik (target) dengan vektor atas (up).
-   */
+  /** Matriks View dari posisi kamera (eye) menatap (target) dengan vektor (up). */
   lookAt(eye, target, up) {
     let zx = eye[0] - target[0];
     let zy = eye[1] - target[1];
@@ -165,9 +161,7 @@ export const mat4 = {
     return out;
   },
 
-  /**
-   * Menyusun matriks Model M = T * Ry * Rx * Rz * S sesuai PRD Bagian 4 S2.
-   */
+  /** Menyusun matriks Model M = T * Ry * Rx * Rz * S sesuai PRD Bagian 4 S2. */
   composeModel({
     position = [0, 0, 0],
     rotation = [0, 0, 0],
@@ -180,10 +174,7 @@ export const mat4 = {
     return this.multiply(M, this.scaling(scale[0], scale[1], scale[2]));
   },
 
-  /**
-   * Menghitung invers matriks 4x4 (mengembalikan null jika determinan ~ 0).
-   * Dipakai oleh ray-plane intersection klik mouse di camera.js (PRD §4 S2 & S5).
-   */
+  /** Menghitung invers matriks 4x4 untuk ray-plane intersection klik pelet. */
   invert(a) {
     const a00 = a[0], a01 = a[1], a02 = a[2], a03 = a[3];
     const a10 = a[4], a11 = a[5], a12 = a[6], a13 = a[7];
@@ -240,12 +231,10 @@ export const mat4 = {
   },
 };
 
-/** Helper konversi derajat ke radian. */
 export function degToRad(deg) {
   return (deg * Math.PI) / 180;
 }
 
-/** Helper konversi radian ke derajat. */
 export function radToDeg(rad) {
   return (rad * 180) / Math.PI;
 }
