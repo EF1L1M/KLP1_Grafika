@@ -3,7 +3,7 @@
  * js/camera.js — Kamera Orbit Perspektif (S2), Ray-Plane Klik, & Input (S5)
  * ============================================================================
  * PIC         : Ayi / @EF1L1M (Peran C — Syarat Wajib S2 & S5)
- * Kontrak API : (PRD Bagian 5.3 — JANGAN ubah nama & parameter fungsi ekspor)
+ * Kontrak API : (PRD Bagian 5.3)
  *   - initInput(canvas, state, callbacks)
  *   - updateCameraOrbit(state, dt)
  *   - getCameraVP(state, aspect)
@@ -30,7 +30,8 @@ export const POST_MODE_LABELS = [
   "3 - Off (Pass-Through)",
 ];
 
-const DRAG_CLICK_THRESHOLD_PX = 5;
+/** Jarak gerak minimum (piksel) pada klik kiri sebelum dianggap drag orbit. */
+const DRAG_DEADZONE_PX = 6;
 
 function clamp(val, min, max) {
   return Math.max(min, Math.min(max, val));
@@ -39,6 +40,7 @@ function clamp(val, min, max) {
 /** Mengembalikan sudut kamera orbit, zoom, dan mode FBO ke posisi awal (tombol R). */
 export function resetCamera(state) {
   state.camera.radius = 11.0;
+  state.camera.targetRadius = 11.0;
   state.camera.yaw = 0.0;
   state.camera.pitch = degToRad(12);
   state.postMode = 0;
@@ -46,10 +48,13 @@ export function resetCamera(state) {
 
 /**
  * Memproyeksikan titik klik layar (clientX, clientY) menjadi koordinat dunia (x, z)
- * pada bidang permukaan air y = 2.5 via ray-plane intersection menggunakan mat4.invert(VP).
- * Akurat di seluruh sudut orbit kamera (PRD §4 S2 & S5).
+ * di dalam tangki via ray-plane intersection memakai mat4.invert(VP):
+ * - Saat melihat agak dari atas (pitch > 22°), memotong bidang horizontal tengah y = 0.0
+ *   agar titik jatuh pelet selaras dengan kolom yang diklik di layar.
+ * - Saat melihat dari depan (pitch <= 22°), memotong bidang vertikal melewati pusat (0,0,0)
+ *   tegak lurus sinar pandang sehingga akurat di seluruh sudut yaw (-70°..+70°).
  */
-export function screenToWaterPoint(canvas, clientX, clientY, vpMatrix) {
+export function screenToWaterPoint(canvas, clientX, clientY, vpMatrix, pitchRad = 0.2) {
   const rect = canvas.getBoundingClientRect();
   const ndcX = ((clientX - rect.left) / rect.width) * 2.0 - 1.0;
   const ndcY = 1.0 - ((clientY - rect.top) / rect.height) * 2.0;
@@ -74,21 +79,27 @@ export function screenToWaterPoint(canvas, clientX, clientY, vpMatrix) {
     farPt[2] - nearPt[2],
   ];
 
-  // Utamakan perpotongan dengan bidang tengah z = 0 agar klik dari depan intuitif,
-  // lalu padukan / fallback ke bidang permukaan air y = 2.5 bila kamera melihat dari atas.
   let hitX = 0;
   let hitZ = 0;
+  let resolved = false;
 
-  if (Math.abs(dir[1]) > 0.25) {
-    const tY = (TANK_BOUNDS.pelletSpawnY - nearPt[1]) / dir[1];
-    if (tY > 0) {
-      hitX = nearPt[0] + dir[0] * tY;
-      hitZ = nearPt[2] + dir[2] * tY;
+  // 1. Jika kamera menunduk dari atas (pitch > 22°), potong bidang horizontal tengah y = 0.0
+  if (pitchRad > degToRad(22) && dir[1] < -0.15) {
+    const tPlane = (0.0 - nearPt[1]) / dir[1];
+    if (tPlane > 0) {
+      hitX = nearPt[0] + dir[0] * tPlane;
+      hitZ = nearPt[2] + dir[2] * tPlane;
+      resolved = true;
     }
-  } else if (Math.abs(dir[2]) > 1e-4) {
-    const tZ = (0.0 - nearPt[2]) / dir[2];
-    hitX = nearPt[0] + dir[0] * tZ;
-    hitZ = 0.0;
+  }
+
+  // 2. Jika kamera menghadap dari depan/samping, ambil titik terdekat sinar ke pusat (0,0,0)
+  if (!resolved) {
+    const len2 = dir[0] * dir[0] + dir[1] * dir[1] + dir[2] * dir[2] || 1;
+    const tClosest = -(nearPt[0] * dir[0] + nearPt[1] * dir[1] + nearPt[2] * dir[2]) / len2;
+    const t = Math.max(0.5, tClosest);
+    hitX = nearPt[0] + dir[0] * t;
+    hitZ = nearPt[2] + dir[2] * t;
   }
 
   return {
@@ -99,9 +110,9 @@ export function screenToWaterPoint(canvas, clientX, clientY, vpMatrix) {
 
 /**
  * Mendaftarkan seluruh event listener Mouse & Keyboard (Syarat Wajib S5):
- * - Drag kiri/kanan: orbit kamera (contextmenu dicegah)
- * - Klik kiri (< 5px gerak): jatuhkan pelet via ray-plane intersection
- * - Scroll: zoom radius 6..16
+ * - Klik Kiri (< 6 px gerak): jatuhkan pelet dengan kamera 100% diam (anti-goyang!)
+ * - Drag Kiri (>= 6 px gerak) atau Drag Kanan langsung: orbit kamera (contextmenu dicegah)
+ * - Scroll: smooth zoom radius 6..16
  * - Keyboard: W/S (pitch), A/D (yaw), 1/2/3 (mode FBO), Spasi (5 pelet), R, H
  */
 export function initInput(canvas, state, callbacks = {}) {
@@ -111,23 +122,48 @@ export function initInput(canvas, state, callbacks = {}) {
 
   canvas.addEventListener("mousedown", (e) => {
     if (e.button !== 0 && e.button !== 2) return;
-    state.input.isDragging = true;
+    state.input.isPointerDown = true;
     state.input.dragButton = e.button;
-    state.input.dragDistance = 0;
+    state.input.downX = e.clientX;
+    state.input.downY = e.clientY;
     state.input.lastMouseX = e.clientX;
     state.input.lastMouseY = e.clientY;
-    canvas.classList.add("dragging");
+
+    // Klik kanan langsung mulai orbit; klik kiri menunggu melewati deadzone 6 px
+    if (e.button === 2) {
+      state.input.isOrbitDragging = true;
+      canvas.classList.add("dragging");
+    } else {
+      state.input.isOrbitDragging = false;
+    }
   });
 
   window.addEventListener("mousemove", (e) => {
-    if (!state.input.isDragging) return;
+    if (!state.input.isPointerDown) return;
+
+    // Jika tombol kiri belum melewati deadzone, JANGAN gerakkan kamera sama sekali!
+    if (!state.input.isOrbitDragging) {
+      const movedFromDown = Math.hypot(
+        e.clientX - state.input.downX,
+        e.clientY - state.input.downY
+      );
+      if (movedFromDown < DRAG_DEADZONE_PX) {
+        return;
+      }
+      // Mulai orbit secara mulus dari titik saat melewati deadzone (tanpa loncatan)
+      state.input.isOrbitDragging = true;
+      state.input.lastMouseX = e.clientX;
+      state.input.lastMouseY = e.clientY;
+      canvas.classList.add("dragging");
+      return;
+    }
+
     const dx = e.clientX - state.input.lastMouseX;
     const dy = e.clientY - state.input.lastMouseY;
     state.input.lastMouseX = e.clientX;
     state.input.lastMouseY = e.clientY;
-    state.input.dragDistance += Math.hypot(dx, dy);
 
-    const sens = 0.0065;
+    const sens = 0.0062;
     state.camera.yaw = clamp(
       state.camera.yaw - dx * sens,
       ORBIT_LIMITS.minYaw,
@@ -141,16 +177,22 @@ export function initInput(canvas, state, callbacks = {}) {
   });
 
   window.addEventListener("mouseup", (e) => {
-    if (!state.input.isDragging) return;
-    const wasLeftClick =
-      state.input.dragButton === 0 &&
-      state.input.dragDistance < DRAG_CLICK_THRESHOLD_PX;
+    if (!state.input.isPointerDown) return;
+    const isCleanLeftClick =
+      state.input.dragButton === 0 && !state.input.isOrbitDragging;
 
-    state.input.isDragging = false;
+    state.input.isPointerDown = false;
+    state.input.isOrbitDragging = false;
     canvas.classList.remove("dragging");
 
-    if (wasLeftClick && typeof onFeedClick === "function") {
-      const pt = screenToWaterPoint(canvas, e.clientX, e.clientY, state.lastVP);
+    if (isCleanLeftClick && typeof onFeedClick === "function") {
+      const pt = screenToWaterPoint(
+        canvas,
+        e.clientX,
+        e.clientY,
+        state.lastVP,
+        state.camera.pitch
+      );
       onFeedClick(pt.x, pt.z);
     }
   });
@@ -159,8 +201,8 @@ export function initInput(canvas, state, callbacks = {}) {
     "wheel",
     (e) => {
       e.preventDefault();
-      state.camera.radius = clamp(
-        state.camera.radius + Math.sign(e.deltaY) * 0.75,
+      state.camera.targetRadius = clamp(
+        state.camera.targetRadius + Math.sign(e.deltaY) * 0.85,
         ORBIT_LIMITS.minRadius,
         ORBIT_LIMITS.maxRadius
       );
@@ -198,15 +240,16 @@ export function initInput(canvas, state, callbacks = {}) {
 
   window.addEventListener("blur", () => {
     state.input.keys.clear();
-    state.input.isDragging = false;
+    state.input.isPointerDown = false;
+    state.input.isOrbitDragging = false;
     canvas.classList.remove("dragging");
   });
 }
 
-/** Memperbarui rotasi kamera orbit via keyboard W/S (pitch) & A/D (yaw). */
+/** Memperbarui rotasi kamera orbit via keyboard W/S & A/D serta smooth zoom lerp. */
 export function updateCameraOrbit(state, dt) {
   const keys = state.input.keys;
-  const speed = 1.25;
+  const speed = 1.3;
 
   if (keys.has("KeyA") || keys.has("ArrowLeft")) {
     state.camera.yaw = clamp(
@@ -236,11 +279,14 @@ export function updateCameraOrbit(state, dt) {
       ORBIT_LIMITS.maxPitch
     );
   }
+
+  // Smooth zoom radius interpolation
+  const zoomLerp = Math.min(1.0, dt * 10.0);
+  state.camera.radius += (state.camera.targetRadius - state.camera.radius) * zoomLerp;
 }
 
 /**
  * Menghitung matriks VP = P * V kamera orbit perspektif (PRD Bagian 4 S2).
- * eye dihitung dari koordinat bola (radius, yaw, pitch) mengelilingi (0, 0, 0).
  */
 export function getCameraVP(state, aspect) {
   const { radius, yaw, pitch, fovDeg, target } = state.camera;
@@ -255,7 +301,3 @@ export function getCameraVP(state, aspect) {
   const V = mat4.lookAt(eye, target, [0, 1, 0]);
   return mat4.multiply(P, V);
 }
-
-// TODO [AYI - S2/S5]:
-// - Uji ray-plane intersection saat kamera berada di sudut pitch rendah (hampir sejajar air) vs tinggi.
-// - (Opsional) Tambahkan interpolasi halus pada zoom radius scroll mouse.

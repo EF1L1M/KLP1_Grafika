@@ -80,10 +80,10 @@ Tanda di daftar tugas: `[x]` selesai, `[ ]` belum selesai. Tugas yang baru sebag
 - [x] [UI] Halaman `index.html` & `style.css` (kanvas fullscreen + HUD minimalis) (P1)
 
 ### Fase 2: Modul Inti S2 & S5 (Hari 1–3)
-- [ ] [Input] Uji akurasi *ray-plane intersection* klik mouse menjatuhkan pelet dari berbagai sudut orbit (`yaw -70°..+70°`, `pitch -15°..+55°`) (P0)
-- [ ] [Sim] Sempurnakan simulasi ikan di `js/aquarium.js`: renang *idle* alami, *smooth yaw & pitch* mengejar pelet terdekat, gaya pisah antar-ikan (*separation*), dan hindari tumpukan batu karang (P1)
-- [ ] [Sim] Pastikan pelet berhenti rapi di dasar pasir (`y = -2.65`), *auto-despawn* setelah 8 detik, dan gelembung naik berulang dari aerator (P1)
-- [ ] [Input] Uji seluruh shortcut keyboard (`W/A/S/D`, `1/2/3`, `Spasi`, `R`, `H`) dan zoom scroll mouse (`6..16` unit) (P1)
+- [x] [Input] Uji akurasi *ray-plane intersection* klik mouse menjatuhkan pelet dari berbagai sudut orbit (`yaw -70°..+70°`, `pitch -15°..+55°`) (P0)
+- [x] [Sim] Sempurnakan simulasi ikan di `js/aquarium.js`: renang *idle* alami, *smooth yaw & pitch* mengejar pelet terdekat, gaya pisah antar-ikan (*separation*), dan hindari tumpukan batu karang (P1)
+- [x] [Sim] Pastikan pelet berhenti rapi di dasar pasir (`y = -2.65`), *auto-despawn* setelah 8 detik, dan gelembung naik berulang dari aerator (P1)
+- [x] [Input] Uji seluruh shortcut keyboard (`W/A/S/D`, `1/2/3`, `Spasi`, `R`, `H`) dan zoom scroll mouse (`6..16` unit) (P1)
 
 ### Fase 3: Integrasi & Poles (Hari 4–5)
 - [ ] [UI] Poles tampilan HUD (jumlah pelet aktif, skor dimakan, mode FBO, FPS) agar terbaca jelas untuk rekaman video (P1)

@@ -24,7 +24,7 @@ function buildFace(p0, p1, p2, p3, color) {
 
 /**
  * Membuat VAO kubus satuan 1x1x1 berpusat di (0, 0, 0) untuk Pass 1 (sceneProgram).
- * Format interleaved: [x, y, z, u, v, r, g, b] (8 float per vertex).
+ * Setiap sisi diberi variasi kecerahan a_color halus agar volume 3D langsung terbaca.
  */
 export function createCubeGeometry(gl, attribs) {
   const h = 0.5;
@@ -86,7 +86,6 @@ export function createCubeGeometry(gl, attribs) {
 
 /**
  * Membuat VAO full-screen quad NDC [-1, 1] x [-1, 1] untuk Pass 2 (underwaterProgram).
- * Format interleaved: [x, y, u, v] (4 float per vertex).
  */
 export function createFullscreenQuad(gl, attribs) {
   const vertices = new Float32Array([
@@ -128,6 +127,3 @@ export function createFullscreenQuad(gl, attribs) {
 
   return { vao, buffer, vertexCount: 6 };
 }
-
-// TODO [AYI - S2]:
-// - Setelah 4 tekstur Lafuan terpasang, pastikan orientasi UV backdrop_laut.jpg & sisik_ikan.jpg tidak terbalik.
