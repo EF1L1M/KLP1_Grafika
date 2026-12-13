@@ -6,6 +6,11 @@
  * Kontrak API : (PRD Bagian 5.3)
  *   - createCubeGeometry(gl, attribs)   -> { vao, buffer, vertexCount: 36 }
  *   - createFullscreenQuad(gl, attribs) -> { vao, buffer, vertexCount: 6 }
+ * Konvensi UV : (selaras gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true))
+ *   - Setiap sisi dibangun berlawanan arah jarum jam (CCW) jika dilihat dari luar:
+ *     p0 = kiri-bawah (0,0), p1 = kanan-bawah (1,0), p2 = kanan-atas (1,1), p3 = kiri-atas (0,1).
+ *   - Dinding belakang (+Z menghadap kamera): u=0 di kiri (-X), u=1 di kanan (+X), v=1 di atas (+Y).
+ *   - Badan ikan (moncong di +Z): sisi kanan (+X) & kiri (-X) memetakan u=0..1 searah panjang badan.
  * ============================================================================
  */
 
@@ -29,17 +34,17 @@ function buildFace(p0, p1, p2, p3, color) {
 export function createCubeGeometry(gl, attribs) {
   const h = 0.5;
   const vertices = new Float32Array([
-    // Depan (+Z)
+    // Depan (+Z): normal (0, 0, +1) — dipakai langsung oleh backdrop_laut.jpg
     ...buildFace([-h, -h,  h], [ h, -h,  h], [ h,  h,  h], [-h,  h,  h], [1.00, 1.00, 1.00]),
-    // Belakang (-Z)
+    // Belakang (-Z): normal (0, 0, -1)
     ...buildFace([ h, -h, -h], [-h, -h, -h], [-h,  h, -h], [ h,  h, -h], [0.90, 0.92, 0.95]),
-    // Kanan (+X)
+    // Kanan (+X): normal (+1, 0, 0) — sisi kanan badan ikan & karang
     ...buildFace([ h, -h,  h], [ h, -h, -h], [ h,  h, -h], [ h,  h,  h], [0.86, 0.89, 0.92]),
-    // Kiri (-X)
+    // Kiri (-X): normal (-1, 0, 0) — sisi kiri badan ikan & karang
     ...buildFace([-h, -h, -h], [-h, -h,  h], [-h,  h,  h], [-h,  h, -h], [0.86, 0.89, 0.92]),
-    // Atas (+Y)
+    // Atas (+Y): normal (0, +1, 0) — dipakai oleh dasar pasir & permukaan air
     ...buildFace([-h,  h,  h], [ h,  h,  h], [ h,  h, -h], [-h,  h, -h], [1.00, 1.00, 1.00]),
-    // Bawah (-Y)
+    // Bawah (-Y): normal (0, -1, 0)
     ...buildFace([-h, -h, -h], [ h, -h, -h], [ h, -h,  h], [-h, -h,  h], [0.76, 0.80, 0.84]),
   ]);
 
@@ -86,6 +91,7 @@ export function createCubeGeometry(gl, attribs) {
 
 /**
  * Membuat VAO full-screen quad NDC [-1, 1] x [-1, 1] untuk Pass 2 (underwaterProgram).
+ * UV (0, 0) di pojok kiri-bawah cocok langsung dengan Color Attachment FBO.
  */
 export function createFullscreenQuad(gl, attribs) {
   const vertices = new Float32Array([

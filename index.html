@@ -10,17 +10,29 @@
   <!-- Kanvas utama WebGL 2 -->
   <canvas id="glCanvas" aria-label="Akuarium 3D Interaktif Tokyo 3 Oceanarium"></canvas>
 
-  <!-- HUD Minimalis (PIC: Ayi - Peran C / S5) -->
-  <aside id="hud" class="hud">
+  <!-- HUD Minimalis Video-Ready (PIC: Ayi / @EF1L1M — Peran C / S5) -->
+  <aside id="hud" class="hud" aria-label="Panel Status dan Kontrol Akuarium">
     <div class="hud-header">
-      <h1>Tokyo 3 Oceanarium 3D</h1>
+      <div>
+        <h1>Tokyo 3 Oceanarium 3D</h1>
+        <p class="hud-subtitle">WebGL 2 • Underwater FBO &amp; Feeding</p>
+      </div>
       <span class="badge" id="hudFps">FPS: --</span>
+    </div>
+
+    <div class="hud-metrics">
+      <div class="metric-card">
+        <span class="metric-label">Pelet Aktif</span>
+        <strong class="metric-value" id="hudPellets">0 / 15</strong>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">Dimakan Ikan</span>
+        <strong class="metric-value metric-accent" id="hudEaten">0</strong>
+      </div>
     </div>
 
     <div class="hud-status">
       <div><strong>Efek FBO:</strong> <span id="hudPostMode" data-mode="0">1 - Bawah Air Normal</span></div>
-      <div><strong>Pelet Aktif:</strong> <span id="hudPellets">0 / 15</span></div>
-      <div><strong>Dimakan Ikan:</strong> <span id="hudEaten">0</span></div>
       <div><strong>Kamera Orbit:</strong> <span id="hudCam">r=11.0 | yaw=0° | pitch=12°</span></div>
     </div>
 
@@ -32,7 +44,7 @@
       <div><kbd>Scroll</kbd> Smooth Zoom In / Out</div>
       <div><kbd>1</kbd> Normal &nbsp;|&nbsp; <kbd>2</kbd> Laut Dalam &nbsp;|&nbsp; <kbd>3</kbd> Off</div>
       <div><kbd>Spasi</kbd> Feeding Frenzy (5 Pelet)</div>
-      <div><kbd>R</kbd> Reset &nbsp;|&nbsp; <kbd>H</kbd> Toggle HUD</div>
+      <div><kbd>R</kbd> Reset &nbsp;|&nbsp; <kbd>H</kbd> Sembunyikan HUD</div>
     </div>
   </aside>
 

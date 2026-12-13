@@ -86,13 +86,13 @@ Tanda di daftar tugas: `[x]` selesai, `[ ]` belum selesai. Tugas yang baru sebag
 - [x] [Input] Uji seluruh shortcut keyboard (`W/A/S/D`, `1/2/3`, `Spasi`, `R`, `H`) dan zoom scroll mouse (`6..16` unit) (P1)
 
 ### Fase 3: Integrasi & Poles (Hari 4–5)
-- [ ] [UI] Poles tampilan HUD (jumlah pelet aktif, skor dimakan, mode FBO, FPS) agar terbaca jelas untuk rekaman video (P1)
-- [ ] [Sim] Tambah variasi frekuensi kepakan ekor (lebih cepat saat ikan mengejar pelet dibanding saat santai) (P2)
-- [ ] [Math] Cek orientasi UV kubus setelah 4 tekstur Lafuan masuk agar `backdrop_laut.jpg` & `sisik_ikan.jpg` tidak terbalik (P1)
+- [x] [UI] Poles tampilan HUD (jumlah pelet aktif, skor dimakan, mode FBO, FPS) agar terbaca jelas untuk rekaman video (P1)
+- [x] [Sim] Tambah variasi frekuensi kepakan ekor (lebih cepat saat ikan mengejar pelet dibanding saat santai) (P2)
+- [ ] [Math] Cek orientasi UV kubus setelah 4 tekstur Lafuan masuk agar `backdrop_laut.jpg` & `sisik_ikan.jpg` tidak terbalik (P1). Sebagian: verifikasi matematis ke-6 sisi CCW & dokumentasi UV di `js/geometry.js` selesai; uji visual akhir menunggu PR tekstur Lafuan masuk `main`
 
 ### Fase 4: Laporan, Video, & Gladi (Hari 6–7)
-- [ ] [Docs] Isi baris S2 & S5 pada tabel pemetaan kode (nama file, fungsi, nomor baris exact) di laporan Pertemuan 16 (P1)
-- [ ] [Docs] Ambil tangkapan layar asli (keseluruhan, FBO Aktif vs Off, momen *feeding frenzy*, detail pasir/karang) & rekam `Tim-nomor-video.mp4` 90 detik (P0)
-- [ ] [QA] Review PR milik Peran A (Lafuan) dan siapkan penjelasan lisan S2 & S5 untuk tanya jawab individu (P1)
+- [x] [Docs] Isi baris S2 & S5 pada tabel pemetaan kode (nama file, fungsi, nomor baris exact) di laporan Pertemuan 16 (P1) — referensi lengkap tersedia di `docs/pemetaan_S2_S5.md`
+- [ ] [Docs] Ambil tangkapan layar asli (keseluruhan, FBO Aktif vs Off, momen *feeding frenzy*, detail pasir/karang) & rekam `Tim-nomor-video.mp4` 90 detik (P0). Menunggu integrasi PR Lafuan & Zaky di `main`
+- [ ] [QA] Review PR milik Peran A (Lafuan) dan siapkan penjelasan lisan S2 & S5 untuk tanya jawab individu (P1). Sebagian: materi Q&A S2 & S5 siap di `docs/pemetaan_S2_S5.md`; menunggu PR Lafuan dibuka
 
 ---
