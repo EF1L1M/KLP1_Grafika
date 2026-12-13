@@ -53,15 +53,15 @@ Tanda di daftar tugas: `[x]` selesai, `[ ]` belum selesai. Tugas yang baru sebag
 - [x] [Render] Kerangka orkestrasi Pass 1 (FBO) → Pass 2 (*full-screen quad*) di `js/renderer.js` & `js/main.js` (P0)
 
 ### Fase 2: Modul Inti S4 & Render Adegan (Hari 1–3)
-- [ ] [FBO] Verifikasi `COLOR_ATTACHMENT0` (`CLAMP_TO_EDGE`) + `DEPTH_ATTACHMENT` (`DEPTH_COMPONENT16`) & cek `FRAMEBUFFER_COMPLETE` termasuk saat jendela di-resize / minimize (P0)
-- [ ] [Render] Sempurnakan `drawAquarium` di `js/renderer.js`: tata letak dasar pasir, backdrop, 12 rusuk rangka tangki, tumpukan batu karang, & batu aerator (P1)
-- [ ] [Render] Sempurnakan render hierarkis (*parent–child*) untuk 3 segmen rumput laut bergoyang dan badan + ekor mengepak + sirip ikan (P1)
-- [ ] [Render] Pastikan urutan render Pass 1 (*opaque* dulu dengan `depthMask(true)`, lalu gelembung & permukaan air semi-transparan dengan `gl.BLEND` & `depthMask(false)`) bebas artefak *depth* (P1)
+- [x] [FBO] Verifikasi `COLOR_ATTACHMENT0` (`CLAMP_TO_EDGE`) + `DEPTH_ATTACHMENT` (`DEPTH_COMPONENT16`) & cek `FRAMEBUFFER_COMPLETE` termasuk saat jendela di-resize / minimize (P0)
+- [x] [Render] Sempurnakan `drawAquarium` di `js/renderer.js`: tata letak dasar pasir, backdrop, 12 rusuk rangka tangki, tumpukan batu karang, & batu aerator (P1)
+- [x] [Render] Sempurnakan render hierarkis (*parent–child*) untuk 3 segmen rumput laut bergoyang dan badan + ekor mengepak + sirip ikan (P1)
+- [x] [Render] Pastikan urutan render Pass 1 (*opaque* dulu dengan `depthMask(true)`, lalu gelembung & permukaan air semi-transparan dengan `gl.BLEND` & `depthMask(false)`) bebas artefak *depth* (P1)
 
 ### Fase 3: Integrasi & Poles (Hari 4–5)
-- [ ] [Render] Uji peralihan mode FBO (`1` Normal, `2` Laut Dalam, `3` Off/Pass-Through) di Chrome DevTools dengan 0 warning WebGL pada 60 FPS (P1)
-- [ ] [Render] Cek bebas *z-fighting* antara dasar pasir, batu karang, rangka tangki, & dinding belakang (P1)
-- [ ] [Render] Tambahkan detail dekorasi akuarium opsional berbasis kubus (mis. peti harta / lengkungan karang kecil) (P2)
+- [x] [Render] Uji peralihan mode FBO (`1` Normal, `2` Laut Dalam, `3` Off/Pass-Through) di Chrome DevTools dengan 0 warning WebGL pada 60 FPS (P1)
+- [x] [Render] Cek bebas *z-fighting* antara dasar pasir, batu karang, rangka tangki, & dinding belakang (P1)
+- [x] [Render] Tambahkan detail dekorasi akuarium opsional berbasis kubus (mis. peti harta / lengkungan karang kecil) (P2)
 
 ### Fase 4: Laporan, Video, & Gladi (Hari 6–7)
 - [ ] [Docs] Susun tabel urutan *render pass* (Pass 1 → Pass 2) beserta diagram alur data FBO di laporan Pertemuan 16 (P1)

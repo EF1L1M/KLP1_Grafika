@@ -10,7 +10,7 @@
  */
 
 import { mat4 } from "./mat4.js";
-import { CORAL_ROCKS, SEAWEED_CLUMPS } from "./aquarium.js";
+import { CORAL_ROCKS, SEAWEED_CLUMPS, TREASURE_CHEST, CORAL_ARCH } from "./aquarium.js";
 
 /** 12 balok rusuk rangka tangki 10 x 6 x 6 (tebal 0.15, warna #1F2937). */
 const TANK_FRAME_BARS = [
@@ -179,6 +179,57 @@ function drawFish(gl, sceneProg, vpMatrix, textures, fish) {
 }
 
 /**
+ * Dekorasi akuarium berbasis kubus (Fase 3, P2): peti harta karun & lengkungan karang.
+ * Posisi/ukuran mengikuti TREASURE_CHEST & CORAL_ARCH di aquarium.js (single source of
+ * truth yang sama dengan FLOOR_OBSTACLES) sehingga ikan menghindari benda yang tampak.
+ */
+function drawDecorations(gl, sceneProg, vpMatrix, textures) {
+  // --- Peti harta karun: hierarki root (posisi + putaran Y) -> badan, tutup, pita emas, kunci ---
+  const SAND_TOP = -2.7;
+  const chestRoot = mat4.composeModel({
+    position: [TREASURE_CHEST.pos[0], SAND_TOP, TREASURE_CHEST.pos[2]],
+    rotation: [0, TREASURE_CHEST.rotY, 0],
+    scale: [1, 1, 1],
+  });
+  const wood = [0.45, 0.26, 0.12];
+  const gold = [0.88, 0.66, 0.14];
+  const chestParts = [
+    // Badan peti (sedikit masuk ke pasir agar tidak sebidang dengan permukaan pasir)
+    { position: [0, 0.2, 0], scale: [0.92, 0.42, 0.6], tint: wood },
+    // Tutup peti
+    { position: [0, 0.47, 0], scale: [0.96, 0.2, 0.64], tint: [0.52, 0.3, 0.14] },
+    // Dua pita emas melingkari badan + tutup
+    { position: [-0.28, 0.3, 0], scale: [0.08, 0.6, 0.66], tint: gold },
+    { position: [0.28, 0.3, 0], scale: [0.08, 0.6, 0.66], tint: gold },
+    // Gembok di sisi depan (+Z)
+    { position: [0, 0.38, 0.33], scale: [0.1, 0.12, 0.04], tint: gold },
+  ];
+  for (const part of chestParts) {
+    const M = mat4.multiply(
+      chestRoot,
+      mat4.composeModel({ position: part.position, scale: part.scale })
+    );
+    drawCubeMatrix(gl, sceneProg, vpMatrix, M, textures, { tint: part.tint });
+  }
+
+  // --- Lengkungan karang: 2 pilar + balok atas, bertekstur karang ---
+  const archParts = [
+    { ...CORAL_ARCH.leftPillar, tint: [0.92, 0.55, 0.5] },
+    { ...CORAL_ARCH.rightPillar, tint: [0.85, 0.5, 0.46] },
+    { ...CORAL_ARCH.topBeam, tint: [0.95, 0.6, 0.52] },
+  ];
+  for (const part of archParts) {
+    drawCube(gl, sceneProg, vpMatrix, textures, {
+      position: part.pos,
+      scale: part.scale,
+      textureKey: "karang",
+      uvScale: [2, 2],
+      tint: part.tint,
+    });
+  }
+}
+
+/**
  * PASS 1: Merender seluruh adegan akuarium 3D ke target aktif (sceneFBO).
  * Urutan: Objek padat (DEPTH_TEST ON, BLEND OFF) -> Objek transparan (BLEND ON, depthMask OFF).
  */
@@ -229,6 +280,9 @@ export function drawAquarium(gl, sceneProg, cubeGeom, vpMatrix, textures, state)
       tint: rock.tint,
     });
   }
+
+  // 4b. Dekorasi: Peti Harta Karun & Lengkungan Karang
+  drawDecorations(gl, sceneProg, vpMatrix, textures);
 
   // 5. Rumput Laut Bersegmen Hierarkis
   for (const clump of SEAWEED_CLUMPS) {
@@ -302,5 +356,4 @@ export function drawPostProcess(gl, underwaterProg, quadGeom, colorTexture, stat
 }
 
 // TODO [ZAKY - S4]:
-// - Cek bebas z-fighting antara dasar pasir, batu karang, & rangka tangki dari semua sudut orbit.
-// - (Opsional P2) Tambahkan dekorasi akuarium tambahan berbasis kubus (mis. lengkungan karang).
+// - Cek visual dekorasi peti & lengkungan dari semua sudut orbit (tidak melayang/menembus pasir).
