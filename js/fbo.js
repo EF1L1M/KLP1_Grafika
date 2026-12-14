@@ -108,7 +108,3 @@ export function disposeSceneFBO(gl, fboObj) {
   if (fboObj.colorTexture) gl.deleteTexture(fboObj.colorTexture);
   if (fboObj.depthBuffer) gl.deleteRenderbuffer(fboObj.depthBuffer);
 }
-
-// TODO [ZAKY - S4]:
-// - Uji resize & minimize/restore jendela Chrome — pastikan 0 error WebGL pada FBO.
-// - Catat nomor baris fungsi createSceneFBO & resizeSceneFBO untuk laporan S4.

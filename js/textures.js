@@ -11,9 +11,7 @@
 /**
  * Daftar 4 aset gambar lokal milik tim di `assets/textures/`.
  *
- * TODO [LAFUAN - S3]:
- * 1. Masukkan 4 file gambar asli (< 300 KB per file) sesuai nama persis di bawah.
- * 2. Pastikan 0 warning `[S3 Textures]` di Chrome DevTools Console (termasuk mode Offline).
+ * Dibuat secara prosedural oleh tools/buat_tekstur.py (tiap file < 300 KB).
  */
 export const TEXTURE_MANIFEST = {
   pasir: {
@@ -75,9 +73,11 @@ export function loadTexture(gl, { url, wrap = "CLAMP_TO_EDGE", fallbackRGBA }) {
 
     img.onload = () => {
       gl.bindTexture(gl.TEXTURE_2D, texture);
+      // Baris pertama gambar = atas, sedangkan V=0 WebGL = bawah, jadi dibalik
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
 
+      // Mipmap + trilinear: mengurangi kedip/aliasing saat objek jauh
       gl.generateMipmap(gl.TEXTURE_2D);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);

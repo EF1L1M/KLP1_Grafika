@@ -99,13 +99,22 @@ function lerpAngle(a, b, t) {
   return a + diff * t;
 }
 
-/** Menghitung permukaan tertinggi (pasir atau puncak karang/peti) di (x, z). */
-function getFloorHeightAt(x, z) {
+/**
+ * Menghitung permukaan tertinggi (pasir atau puncak karang/peti) di bawah ketinggian refY.
+ * Parameter refY memastikan balok atas lengkungan karang (CORAL_ARCH.topBeam) hanya menjadi
+ * pijakan bagi objek di atasnya (mis. pelet jatuh), bukan menutup kolong bagi ikan di bawahnya.
+ */
+function getFloorHeightAt(x, z, refY = Infinity) {
   let floorY = TANK_BOUNDS.sandSurfaceY;
   for (const obs of FLOOR_OBSTACLES) {
     const hx = obs.scale[0] * 0.5 + 0.06;
     const hz = obs.scale[2] * 0.5 + 0.06;
-    if (Math.abs(x - obs.pos[0]) <= hx && Math.abs(z - obs.pos[2]) <= hz) {
+    const bottomY = obs.pos[1] - obs.scale[1] * 0.5;
+    if (
+      refY >= bottomY - 0.02 &&
+      Math.abs(x - obs.pos[0]) <= hx &&
+      Math.abs(z - obs.pos[2]) <= hz
+    ) {
       const topY = obs.pos[1] + obs.scale[1] * 0.5 + 0.06;
       if (topY > floorY) floorY = topY;
     }
@@ -204,6 +213,8 @@ export function createInitialState() {
     splashes: [],
     pelletsEaten: 0,
     elapsedTime: 0,
+    chestBubbleTimer: 0,
+    paused: false,
     showHud: true,
     lastVP: null,
   };
@@ -239,12 +250,14 @@ export function spawnFeedingFrenzy(state) {
  * separation, coral avoidance, kepakan ekor dinamis), gelembung, & percikan mikro.
  */
 export function updateAquarium(state, dt) {
+  if (state.paused) return;
+
   state.elapsedTime += dt;
 
   // 1. Perbarui Pelet Makanan (berhenti di dasar pasir ATAU puncak karang/peti, despawn 8 detik)
   for (let i = state.pellets.length - 1; i >= 0; i--) {
     const p = state.pellets[i];
-    const stopY = getFloorHeightAt(p.x, p.z);
+    const stopY = getFloorHeightAt(p.x, p.z, p.y);
     if (p.y > stopY + 0.005) {
       p.y = Math.max(stopY, p.y - p.fallSpeed * dt);
       p.driftPhase += dt * 2.4;
@@ -306,20 +319,30 @@ export function updateAquarium(state, dt) {
       }
     }
 
-    // Obstacle avoidance terhadap karang, peti, & lengkungan
-    // (dilemahkan saat jarak ke pelet < 1.1 supaya pelet di atas karang tetap bisa dimakan)
+    // Obstacle avoidance berbasis kotak (AABB closest-point) terhadap karang, peti, & lengkungan
+    // sehingga ikan tetap bisa berenang melintas melalui kolong kosong di bawah lengkungan karang.
     const avoidWeight = isChasing && goalDist < 1.1 ? 0.35 : 1.0;
+    const avoidMargin = 0.30;
     for (const obs of FLOOR_OBSTACLES) {
-      const rx = fish.x - obs.pos[0];
-      const ry = fish.y - obs.pos[1];
-      const rz = fish.z - obs.pos[2];
-      const safeRadius = Math.max(obs.scale[0], obs.scale[1], obs.scale[2]) * 0.62 + 0.28;
+      const hx = obs.scale[0] * 0.5;
+      const hy = obs.scale[1] * 0.5;
+      const hz = obs.scale[2] * 0.5;
+      const cx = clamp(fish.x, obs.pos[0] - hx, obs.pos[0] + hx);
+      const cy = clamp(fish.y, obs.pos[1] - hy, obs.pos[1] + hy);
+      const cz = clamp(fish.z, obs.pos[2] - hz, obs.pos[2] + hz);
+      const rx = fish.x - cx;
+      const ry = fish.y - cy;
+      const rz = fish.z - cz;
       const rDist = Math.hypot(rx, ry, rz);
-      if (rDist > 0.001 && rDist < safeRadius) {
-        const avoid = (safeRadius - rDist) * 2.4 * avoidWeight;
-        steerX += (rx / rDist) * avoid;
-        steerY += Math.max(0.4, ry / rDist) * avoid;
-        steerZ += (rz / rDist) * avoid;
+      if (rDist < avoidMargin) {
+        const avoid = ((avoidMargin - rDist) / avoidMargin) * 2.5 * avoidWeight;
+        if (rDist > 0.001) {
+          steerX += (rx / rDist) * avoid;
+          steerY += (ry / rDist) * avoid;
+          steerZ += (rz / rDist) * avoid;
+        } else {
+          steerY += 2.5 * avoidWeight;
+        }
       }
     }
 
@@ -344,8 +367,11 @@ export function updateAquarium(state, dt) {
 
     fish.x = clamp(fish.x + vx * speed * dt, TANK_BOUNDS.minX, TANK_BOUNDS.maxX);
     fish.z = clamp(fish.z + vz * speed * dt, TANK_BOUNDS.minZ, TANK_BOUNDS.maxZ);
-    // Jaga perut ikan selalu di atas dasar pasir / puncak karang di bawahnya
-    const localMinY = Math.max(TANK_BOUNDS.minY, getFloorHeightAt(fish.x, fish.z) + 0.24);
+    // Jaga perut ikan selalu di atas dasar pasir / puncak karang tepat di bawahnya
+    const localMinY = Math.max(
+      TANK_BOUNDS.minY,
+      getFloorHeightAt(fish.x, fish.z, fish.y) + 0.24
+    );
     fish.y = clamp(fish.y + vy * speed * dt, localMinY, TANK_BOUNDS.maxY);
 
     // Frekuensi kepakan ekor dinamis
@@ -383,7 +409,26 @@ export function updateAquarium(state, dt) {
     }
   }
 
-  // 4. Perbarui Partikel Percikan Mikro
+  // 3b. Gelembung kecil sesekali keluar saat tutup peti harta karun terbuka perlahan
+  const chestBreath = Math.pow(Math.max(0, Math.sin(state.elapsedTime * 0.65)), 3.0);
+  state.chestBubbleTimer += dt;
+  if (chestBreath > 0.35 && state.chestBubbleTimer >= 0.48) {
+    state.chestBubbleTimer = 0;
+    if (state.splashes.length >= 32) state.splashes.shift();
+    state.splashes.push({
+      x: TREASURE_CHEST.pos[0] + randRange(-0.18, 0.18),
+      y: -2.22,
+      z: TREASURE_CHEST.pos[2] + randRange(-0.12, 0.12),
+      vx: randRange(-0.08, 0.08),
+      vy: randRange(0.75, 1.1),
+      vz: randRange(-0.08, 0.08),
+      size: randRange(0.065, 0.1),
+      life: 1.9,
+      maxLife: 1.9,
+    });
+  }
+
+  // 4. Perbarui Partikel Percikan Mikro & Gelembung Peti
   for (let i = state.splashes.length - 1; i >= 0; i--) {
     const sp = state.splashes[i];
     sp.life -= dt;

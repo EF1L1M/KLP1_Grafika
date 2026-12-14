@@ -29,5 +29,6 @@ KONTROL INTERAKSI
 - W / S dan A / D           : Geser sudut pitch & yaw kamera orbit
 - Tombol 1 / 2 / 3          : Efek FBO (Normal / Laut Dalam / Off)
 - Spasi                     : Jatuhkan 5 pelet sekaligus (feeding frenzy)
-- R                         : Reset kamera & mode FBO ke awal
+- P                         : Pause / lanjutkan simulasi (kamera & FBO tetap aktif)
+- R                         : Reset kamera, mode FBO, & status pause ke awal
 - H                         : Sembunyikan / tampilkan HUD panduan

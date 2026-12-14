@@ -8,6 +8,7 @@
 | S1 | `js/shaders.js` | `POST_FS_SOURCE` | 77–137 | Distorsi, tint, caustics, vignette, pass-through |
 | S1 | `js/shaders.js` | `compileShader` | 143–154 | Kompilasi dan cek error |
 | S1 | `js/shaders.js` | `linkProgram` | 156–176 | Link VS + FS |
+| S1 | `js/shaders.js` | `createSceneProgram`, `createUnderwaterProgram` | 182–216 | Membangun program shader Pass 1 & Pass 2 lengkap dengan lokasi *attrib* dan *uniform* |
 | S3 | `js/textures.js` | `TEXTURE_MANIFEST` | 16–37 | Daftar file, wrap, warna fallback |
 | S3 | `js/textures.js` | `createFallbackTexture` | 43–61 | Tekstur 1×1 sementara |
 | S3 | `js/textures.js` | `loadTexture` | 67–100 | Flip Y, upload, mipmap, filter, wrap |
