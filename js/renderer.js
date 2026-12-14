@@ -148,13 +148,26 @@ function drawFish(gl, sceneProg, vpMatrix, textures, fish) {
     { tint: [fish.tint[0] * 0.9, fish.tint[1] * 0.9, fish.tint[2] * 0.9] }
   );
 
-  // 3. Sirip kiri & kanan
+  // 3. Sirip punggung (dorsal fin) + sirip samping (pectoral fins) mengepak lembut
+  const dorsalM = mat4.multiply(
+    bodyRootM,
+    mat4.composeModel({
+      position: [0, 0.21, -0.04],
+      rotation: [-0.22, 0, 0],
+      scale: [0.05, 0.12, 0.3],
+    })
+  );
+  drawCubeMatrix(gl, sceneProg, vpMatrix, dorsalM, textures, {
+    tint: [fish.tint[0] * 0.88, fish.tint[1] * 0.88, fish.tint[2] * 0.88],
+  });
+
   for (const side of [-1, 1]) {
+    const finFlutter = Math.sin(fish.tailPhase * 0.8 + side * 0.6) * 0.18;
     const finM = mat4.multiply(
       bodyRootM,
       mat4.composeModel({
         position: [side * 0.16, -0.04, 0.05],
-        rotation: [0, side * 0.35, side * -0.25],
+        rotation: [0, side * 0.35, side * -0.25 + finFlutter],
         scale: [0.16, 0.06, 0.18],
       })
     );
@@ -163,28 +176,39 @@ function drawFish(gl, sceneProg, vpMatrix, textures, fish) {
     });
   }
 
-  // 4. Sepasang mata kecil di sisi moncong (+Z)
+  // 4. Sepasang mata 2 lapis (putih + pupil gelap) di sisi moncong (+Z)
   for (const side of [-1, 1]) {
-    const eyeM = mat4.multiply(
+    const scleraM = mat4.multiply(
       bodyRootM,
       mat4.composeModel({
-        position: [side * 0.125, 0.06, 0.22],
-        scale: [0.03, 0.06, 0.06],
+        position: [side * 0.122, 0.06, 0.225],
+        scale: [0.024, 0.078, 0.078],
       })
     );
-    drawCubeMatrix(gl, sceneProg, vpMatrix, eyeM, textures, {
-      tint: [0.06, 0.08, 0.12],
+    drawCubeMatrix(gl, sceneProg, vpMatrix, scleraM, textures, {
+      tint: [0.95, 0.97, 1.0],
+    });
+
+    const pupilM = mat4.multiply(
+      bodyRootM,
+      mat4.composeModel({
+        position: [side * 0.129, 0.06, 0.236],
+        scale: [0.026, 0.046, 0.046],
+      })
+    );
+    drawCubeMatrix(gl, sceneProg, vpMatrix, pupilM, textures, {
+      tint: [0.05, 0.07, 0.11],
     });
   }
 }
 
 /**
- * Dekorasi akuarium berbasis kubus (Fase 3, P2): peti harta karun & lengkungan karang.
+ * Dekorasi akuarium berbasis kubus (Fase 3, P2): peti harta karun berengsel & lengkungan karang.
  * Posisi/ukuran mengikuti TREASURE_CHEST & CORAL_ARCH di aquarium.js (single source of
  * truth yang sama dengan FLOOR_OBSTACLES) sehingga ikan menghindari benda yang tampak.
  */
-function drawDecorations(gl, sceneProg, vpMatrix, textures) {
-  // --- Peti harta karun: hierarki root (posisi + putaran Y) -> badan, tutup, pita emas, kunci ---
+function drawDecorations(gl, sceneProg, vpMatrix, textures, t) {
+  // --- Peti harta karun: hierarki root -> badan, koin emas dalam peti, engsel tutup bernapas ---
   const SAND_TOP = -2.7;
   const chestRoot = mat4.composeModel({
     position: [TREASURE_CHEST.pos[0], SAND_TOP, TREASURE_CHEST.pos[2]],
@@ -192,19 +216,22 @@ function drawDecorations(gl, sceneProg, vpMatrix, textures) {
     scale: [1, 1, 1],
   });
   const wood = [0.45, 0.26, 0.12];
-  const gold = [0.88, 0.66, 0.14];
-  const chestParts = [
-    // Badan peti (sedikit masuk ke pasir agar tidak sebidang dengan permukaan pasir)
+  const woodLid = [0.53, 0.31, 0.15];
+  const gold = [0.9, 0.68, 0.16];
+  const coinGold = [0.99, 0.82, 0.24];
+
+  const baseParts = [
+    // Badan peti (sedikit masuk ke pasir agar bebas celah/z-fighting)
     { position: [0, 0.2, 0], scale: [0.92, 0.42, 0.6], tint: wood },
-    // Tutup peti
-    { position: [0, 0.47, 0], scale: [0.96, 0.2, 0.64], tint: [0.52, 0.3, 0.14] },
-    // Dua pita emas melingkari badan + tutup
-    { position: [-0.28, 0.3, 0], scale: [0.08, 0.6, 0.66], tint: gold },
-    { position: [0.28, 0.3, 0], scale: [0.08, 0.6, 0.66], tint: gold },
-    // Gembok di sisi depan (+Z)
-    { position: [0, 0.38, 0.33], scale: [0.1, 0.12, 0.04], tint: gold },
+    // Dua pita emas pada badan peti
+    { position: [-0.28, 0.2, 0], scale: [0.08, 0.41, 0.64], tint: gold },
+    { position: [0.28, 0.2, 0], scale: [0.08, 0.41, 0.64], tint: gold },
+    // Tumpukan koin emas di dalam peti (tampak saat tutup sedikit terbuka)
+    { position: [0, 0.37, 0], scale: [0.76, 0.12, 0.46], tint: coinGold },
+    // Gembok emas di sisi depan (+Z)
+    { position: [0, 0.34, 0.32], scale: [0.1, 0.12, 0.05], tint: gold },
   ];
-  for (const part of chestParts) {
+  for (const part of baseParts) {
     const M = mat4.multiply(
       chestRoot,
       mat4.composeModel({ position: part.position, scale: part.scale })
@@ -212,18 +239,38 @@ function drawDecorations(gl, sceneProg, vpMatrix, textures) {
     drawCubeMatrix(gl, sceneProg, vpMatrix, M, textures, { tint: part.tint });
   }
 
-  // --- Lengkungan karang: 2 pilar + balok atas, bertekstur karang ---
+  // Tutup peti berengsel di tepi belakang (z = -0.30, y = 0.40) terbuka perlahan berkala
+  const lidBreath = Math.pow(Math.max(0, Math.sin(t * 0.65)), 3.0);
+  const lidAngle = -0.04 - lidBreath * 0.38;
+  const lidHingeM = mat4.multiply(
+    chestRoot,
+    mat4.multiply(mat4.translation(0, 0.4, -0.3), mat4.rotationX(lidAngle))
+  );
+  const lidParts = [
+    { position: [0, 0.09, 0.3], scale: [0.96, 0.18, 0.64], tint: woodLid },
+    { position: [-0.28, 0.09, 0.3], scale: [0.08, 0.2, 0.66], tint: gold },
+    { position: [0.28, 0.09, 0.3], scale: [0.08, 0.2, 0.66], tint: gold },
+  ];
+  for (const part of lidParts) {
+    const M = mat4.multiply(
+      lidHingeM,
+      mat4.composeModel({ position: part.position, scale: part.scale })
+    );
+    drawCubeMatrix(gl, sceneProg, vpMatrix, M, textures, { tint: part.tint });
+  }
+
+  // --- Lengkungan karang: 2 pilar + balok atas dengan uvScale proporsional ---
   const archParts = [
-    { ...CORAL_ARCH.leftPillar, tint: [0.92, 0.55, 0.5] },
-    { ...CORAL_ARCH.rightPillar, tint: [0.85, 0.5, 0.46] },
-    { ...CORAL_ARCH.topBeam, tint: [0.95, 0.6, 0.52] },
+    { ...CORAL_ARCH.leftPillar, uvScale: [1, 2], tint: [0.92, 0.55, 0.5] },
+    { ...CORAL_ARCH.rightPillar, uvScale: [1, 2], tint: [0.85, 0.5, 0.46] },
+    { ...CORAL_ARCH.topBeam, uvScale: [3, 1], tint: [0.95, 0.6, 0.52] },
   ];
   for (const part of archParts) {
     drawCube(gl, sceneProg, vpMatrix, textures, {
       position: part.pos,
       scale: part.scale,
       textureKey: "karang",
-      uvScale: [2, 2],
+      uvScale: part.uvScale,
       tint: part.tint,
     });
   }
@@ -252,13 +299,13 @@ export function drawAquarium(gl, sceneProg, cubeGeom, vpMatrix, textures, state)
     tint: [1.0, 1.0, 1.0],
   });
 
-  // 2. Dinding Belakang Akuarium (CLAMP_TO_EDGE)
+  // 2. Dinding Belakang Akuarium (CLAMP_TO_EDGE; digeser tipis ke z = -3.07 agar bebas z-fighting)
   drawCube(gl, sceneProg, vpMatrix, textures, {
-    position: [0, 0, -3.05],
-    scale: [10.0, 6.0, 0.1],
+    position: [0, 0, -3.07],
+    scale: [9.96, 5.96, 0.08],
     textureKey: "backdrop",
     uvScale: [1, 1],
-    tint: [0.95, 0.98, 1.0],
+    tint: [0.96, 0.99, 1.0],
   });
 
   // 3. 12 Rusuk Rangka Tangki (#1F2937)
@@ -281,8 +328,8 @@ export function drawAquarium(gl, sceneProg, cubeGeom, vpMatrix, textures, state)
     });
   }
 
-  // 4b. Dekorasi: Peti Harta Karun & Lengkungan Karang
-  drawDecorations(gl, sceneProg, vpMatrix, textures);
+  // 4b. Dekorasi: Peti Harta Karun Berengsel & Lengkungan Karang
+  drawDecorations(gl, sceneProg, vpMatrix, textures, state.elapsedTime);
 
   // 5. Rumput Laut Bersegmen Hierarkis
   for (const clump of SEAWEED_CLUMPS) {
@@ -294,12 +341,13 @@ export function drawAquarium(gl, sceneProg, cubeGeom, vpMatrix, textures, state)
     drawFish(gl, sceneProg, vpMatrix, textures, fish);
   }
 
-  // 7. Pelet Makanan (#D97706)
+  // 7. Pelet Makanan berotasi halus & kontras jelas (#F59E0B)
   for (const pellet of state.pellets) {
     drawCube(gl, sceneProg, vpMatrix, textures, {
       position: [pellet.x, pellet.y, pellet.z],
-      scale: [0.11, 0.11, 0.11],
-      tint: [0.85, 0.47, 0.04],
+      rotation: [pellet.driftPhase * 0.6, pellet.driftPhase, 0],
+      scale: [0.13, 0.13, 0.13],
+      tint: [0.96, 0.58, 0.08],
     });
   }
 
@@ -308,7 +356,7 @@ export function drawAquarium(gl, sceneProg, cubeGeom, vpMatrix, textures, state)
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
   gl.depthMask(false);
 
-  // 8. Gelembung Udara
+  // 8. Gelembung Udara dari Aerator
   for (const b of state.bubbles) {
     drawCube(gl, sceneProg, vpMatrix, textures, {
       position: [b.x, b.y, b.z],
@@ -318,7 +366,28 @@ export function drawAquarium(gl, sceneProg, cubeGeom, vpMatrix, textures, state)
     });
   }
 
-  // 9. Permukaan Air Semi-Transparan (y = +2.8)
+  // 8b. Percikan Mikro (saat pelet masuk air / dimakan ikan) & Gelembung Peti Harta
+  for (const sp of state.splashes) {
+    const fade = Math.max(0, Math.min(1, sp.life / (sp.maxLife || 0.8)));
+    drawCube(gl, sceneProg, vpMatrix, textures, {
+      position: [sp.x, sp.y, sp.z],
+      scale: [sp.size, sp.size, sp.size],
+      tint: [0.9, 0.98, 1.0],
+      alpha: 0.82 * fade,
+    });
+  }
+
+  // 9. Dinding Kaca Samping Super Tipis (mempertegas volume tangki saat orbit kiri/kanan)
+  for (const side of [-1, 1]) {
+    drawCube(gl, sceneProg, vpMatrix, textures, {
+      position: [side * 5.0, 0, 0],
+      scale: [0.04, 5.9, 5.9],
+      tint: [0.55, 0.88, 1.0],
+      alpha: 0.065,
+    });
+  }
+
+  // 10. Permukaan Air Semi-Transparan (y = +2.8)
   drawCube(gl, sceneProg, vpMatrix, textures, {
     position: [0, 2.8, 0],
     scale: [9.85, 0.04, 5.85],
@@ -354,6 +423,3 @@ export function drawPostProcess(gl, underwaterProg, quadGeom, colorTexture, stat
   gl.bindTexture(gl.TEXTURE_2D, null);
   gl.bindVertexArray(null);
 }
-
-// TODO [ZAKY - S4]:
-// - Cek visual dekorasi peti & lengkungan dari semua sudut orbit (tidak melayang/menembus pasir).

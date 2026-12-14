@@ -39,5 +39,6 @@ Lalu buka **Google Chrome** ke: `http://localhost:8000`
 | `W` `S` / `A` `D` | Geser *pitch* (atas/bawah) dan *yaw* (kiri/kanan) kamera orbit |
 | `1` / `2` / `3` | Mode efek FBO bawah air: **Normal** / **Laut Dalam** / **Off (Pass-Through)** |
 | `Spasi` | Menjatuhkan 5 pelet sekaligus (*feeding frenzy*) |
-| `R` | Reset kamera & mode FBO ke awal |
+| `P` | Pause / lanjutkan simulasi (kamera orbit & mode FBO tetap aktif) |
+| `R` | Reset kamera, mode FBO, & status pause ke awal |
 | `H` | Sembunyikan / tampilkan HUD |

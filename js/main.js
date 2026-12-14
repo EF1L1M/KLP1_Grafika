@@ -65,6 +65,7 @@ function syncCanvasAndFBO(gl, canvas, sceneFbo) {
 function createHudUpdater() {
   const hud = document.getElementById("hud");
   const elFps = document.getElementById("hudFps");
+  const elPaused = document.getElementById("hudPauseBadge");
   const elMode = document.getElementById("hudPostMode");
   const elPellets = document.getElementById("hudPellets");
   const elEaten = document.getElementById("hudEaten");
@@ -76,6 +77,9 @@ function createHudUpdater() {
   return function updateHud(state, dt) {
     if (hud) {
       hud.classList.toggle("collapsed", !state.showHud);
+    }
+    if (elPaused) {
+      elPaused.classList.toggle("hidden", !state.paused);
     }
 
     frames += 1;
@@ -99,7 +103,8 @@ function createHudUpdater() {
     }
     if (elCam) {
       const yawDeg = Math.round(radToDeg(state.camera.yaw));
-      elCam.textContent = `r=${state.camera.radius.toFixed(1)} | yaw=${yawDeg}°`;
+      const pitchDeg = Math.round(radToDeg(state.camera.pitch));
+      elCam.textContent = `r=${state.camera.radius.toFixed(1)} | yaw=${yawDeg}° | pitch=${pitchDeg}°`;
     }
   };
 }
@@ -142,6 +147,11 @@ async function init() {
     showError(err.message);
     return;
   }
+
+  canvas.addEventListener("webglcontextlost", (e) => {
+    e.preventDefault();
+    showError("Konteks WebGL 2 terputus oleh sistem grafis. Muat ulang halaman untuk melanjutkan.");
+  });
 
   window.addEventListener("beforeunload", () => {
     disposeSceneFBO(gl, sceneFbo);

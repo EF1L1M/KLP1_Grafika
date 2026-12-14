@@ -37,13 +37,14 @@ function clamp(val, min, max) {
   return Math.max(min, Math.min(max, val));
 }
 
-/** Mengembalikan sudut kamera orbit, zoom, dan mode FBO ke posisi awal (tombol R). */
+/** Mengembalikan sudut kamera orbit, zoom, mode FBO, dan status pause ke posisi awal (tombol R). */
 export function resetCamera(state) {
   state.camera.radius = 11.0;
   state.camera.targetRadius = 11.0;
   state.camera.yaw = 0.0;
   state.camera.pitch = degToRad(12);
   state.postMode = 0;
+  state.paused = false;
 }
 
 /**
@@ -219,14 +220,16 @@ export function initInput(canvas, state, callbacks = {}) {
 
     if (e.repeat) return;
 
-    if (code === "Digit1") {
+    if (code === "Digit1" || code === "Numpad1") {
       state.postMode = 0;
-    } else if (code === "Digit2") {
+    } else if (code === "Digit2" || code === "Numpad2") {
       state.postMode = 1;
-    } else if (code === "Digit3") {
+    } else if (code === "Digit3" || code === "Numpad3") {
       state.postMode = 2;
     } else if (code === "Space") {
       if (typeof onFeedingFrenzy === "function") onFeedingFrenzy();
+    } else if (code === "KeyP") {
+      state.paused = !state.paused;
     } else if (code === "KeyR") {
       resetCamera(state);
     } else if (code === "KeyH") {
